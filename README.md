@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# app-study-chepita
 
-## Getting Started
+Aplicación web **100% frontend** (sin backend) construida con **Next.js (App Router)**, **TypeScript estricto** y **Tailwind CSS**, orientada a la creación y gestión local de diagramas y recursos de estudio directamente en el navegador.
 
-First, run the development server:
+## Stack y Arquitectura
+
+- **Framework**: Next.js `16.4.6` (App Router, directorio `src/`, alias `@/*`)
+- **UI & React**: React `19.3.0` + Tailwind CSS `4.3.3` (`@tailwindcss/turbopack`)
+- **Lenguaje**: TypeScript `^5` (`strict: true`)
+- **Calidad de código**: ESLint `^9` (`eslint-config-next`)
+- **Flujo Spec-Driven**: [GitHub Spec Kit (Specify)](.specify/memory/constitution.md) + skills integrados en [`.agents/skills/`](.agents/skills)
+- **Índice de código**: [codebase-memory](.codebase-memory/graph.db.zst)
+
+## Principios del Proyecto
+
+Según la [Constitución del Proyecto (v2.0.0)](.specify/memory/constitution.md):
+
+1. **100% Frontend (Sin Backend)**: Sin rutas API ni servidores externos; toda la lógica se ejecuta en el cliente.
+2. **Persistencia Local en el Navegador**: Almacenamiento exclusivo mediante IndexedDB (Dexie.js) para proyectos, prompts e imágenes (`Blob`).
+3. **Diseño Responsivo (Mobile-First)**:
+   - **Escritorio**: Layout de 3 paneles (elementos, lienzo, inspector).
+   - **Móvil y tablet**: Lienzo a pantalla completa con drawers desplegables.
+4. **Fronteras Client-Only**: Todo componente que dependa de APIs del navegador (Canvas, React Flow, Konva, IndexedDB, exportación) utiliza `'use client'` y se carga dinámicamente con `next/dynamic(..., { ssr: false })`.
+5. **UI Consistente en Español**: Interfaz en español basada en `shadcn/ui` y `lucide-react`.
+6. **Autoguardado y Exportación Local**: Guardado automático con *debounce* y exportación local a **PDF**, **PNG**, **JPG**, **JPEG** y **HTML autocontenido**.
+
+## Requisitos Previos
+
+- **Node.js** `24.x` (probado con `v24.21.0`)
+- **npm** `11.x` (probado con `11.19.0`)
+
+## Instalación y Desarrollo
+
+1. Instalar dependencias:
+
+```bash
+npm install
+```
+
+2. Iniciar el servidor de desarrollo:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+3. Abrir [http://localhost:3000](http://localhost:3000) en el navegador.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts Disponibles
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Comando | Descripción |
+| :--- | :--- |
+| `npm run dev` | Inicia el servidor de desarrollo de Next.js |
+| `npm run build` | Genera el build de producción |
+| `npm run start` | Inicia la aplicación en modo producción |
+| `npm run lint` | Ejecuta ESLint sobre el proyecto |
 
-## Learn More
+## Estructura del Proyecto
 
-To learn more about Next.js, take a look at the following resources:
+```text
+app-study-chepita/
+├── .agents/               # Skills de Spec Kit para Antigravity
+├── .codebase-memory/      # Grafo indexado del código fuente
+├── .specify/              # Constitución, plantillas y scripts de Spec Kit
+├── public/                # Recursos estáticos públicos
+├── src/
+│   └── app/               # Rutas, layout y estilos globales (App Router)
+├── eslint.config.mjs      # Configuración de ESLint
+├── next.config.ts         # Configuración de Next.js
+├── package.json           # Dependencias y scripts
+└── tsconfig.json          # Configuración de TypeScript
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Flujo de Trabajo con Spec Kit
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Este proyecto utiliza **Specify** para el desarrollo guiado por especificaciones:
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. `/speckit-constitution` — Definir o actualizar los principios del proyecto.
+2. `/speckit-specify` — Redactar la especificación funcional.
+3. `/speckit-plan` — Diseñar el plan técnico.
+4. `/speckit-tasks` — Desglosar en tareas ordenadas.
+5. `/speckit-implement` — Ejecutar la implementación.
