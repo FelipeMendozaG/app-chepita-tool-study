@@ -101,7 +101,7 @@
 
 - [X] T026 Run `npm run lint` and `npx tsc --noEmit` to verify zero ESLint or strict TypeScript errors across `src/`
 - [X] T027 Run `npm run build` to confirm clean Next.js App Router production build with zero SSR/hydration issues on `next/dynamic({ ssr: false })` boundaries
-- [ ] T028 Execute end-to-end validation scenarios in `specs/001-dashboard-editor-shell/quickstart.md`
+- [X] T028 Execute end-to-end validation scenarios in `specs/001-dashboard-editor-shell/quickstart.md`
 
 ---
 
