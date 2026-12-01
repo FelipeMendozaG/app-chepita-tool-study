@@ -193,6 +193,61 @@ async function renderClassicBmcOffscreen(
   };
 }
 
+function BmcDndCanvas({
+  data,
+  selectedZoneKey,
+  selectedItemId,
+  onDragEnd,
+  onUpdateHeader,
+  onSelectZone,
+  onSelectItem,
+  onQuickAddNote,
+  onUpdateItem,
+  onDeleteItem,
+}: {
+  data: BmcDiagramData;
+  selectedZoneKey: BmcZoneKey;
+  selectedItemId: string | null;
+  onDragEnd: (event: DragEndEvent) => void;
+  onUpdateHeader: (patch: Partial<BmcDiagramData["header"]>) => void;
+  onSelectZone: (zoneKey: BmcZoneKey) => void;
+  onSelectItem: (zoneKey: BmcZoneKey, itemId: string) => void;
+  onQuickAddNote: (zoneKey: BmcZoneKey) => void;
+  onUpdateItem: (
+    zoneKey: BmcZoneKey,
+    itemId: string,
+    patch: Partial<BmcItem>,
+  ) => void;
+  onDeleteItem: (zoneKey: BmcZoneKey, itemId: string) => void;
+}) {
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCorners}
+      onDragEnd={onDragEnd}
+    >
+      <BmcGrid
+        data={data}
+        selectedZoneKey={selectedZoneKey}
+        selectedItemId={selectedItemId}
+        onUpdateHeader={onUpdateHeader}
+        onSelectZone={onSelectZone}
+        onSelectItem={onSelectItem}
+        onQuickAddNote={onQuickAddNote}
+        onUpdateItem={onUpdateItem}
+        onDeleteItem={onDeleteItem}
+      />
+    </DndContext>
+  );
+}
+
 interface BmcEngineWorkspaceProps {
   projectId: string;
   projectTitle: string;
@@ -226,10 +281,14 @@ export function BmcEngineWorkspace({
   const applyTemplate = useBmcStore((s) => s.applyTemplate);
   const resetStore = useBmcStore((s) => s.resetStore);
 
-  const pastStates = useStore(useBmcStore.temporal, (s) => s.pastStates);
-  const futureStates = useStore(useBmcStore.temporal, (s) => s.futureStates);
-  const canUndo = pastStates.length > 0;
-  const canRedo = futureStates.length > 0;
+  const canUndo = useStore(
+    useBmcStore.temporal,
+    (s) => s.pastStates.length > 0,
+  );
+  const canRedo = useStore(
+    useBmcStore.temporal,
+    (s) => s.futureStates.length > 0,
+  );
 
   const [assets, setAssets] = React.useState<AssetRecord[]>([]);
   const [pendingTemplate, setPendingTemplate] = React.useState<
@@ -304,13 +363,6 @@ export function BmcEngineWorkspace({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleUndo, handleRedo, selectedZoneKey, selectedItemId, deleteItem]);
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
 
   const handleDragEnd = React.useCallback(
     (event: DragEndEvent) => {
@@ -551,28 +603,27 @@ export function BmcEngineWorkspace({
     ],
   );
 
+  const handleQuickAddNote = React.useCallback(
+    (zoneKey: BmcZoneKey) => handleAddNote(zoneKey),
+    [handleAddNote],
+  );
+
   const canvasArea = React.useMemo(
     () => (
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCorners}
+      <BmcDndCanvas
+        data={data}
+        selectedZoneKey={selectedZoneKey}
+        selectedItemId={selectedItemId}
         onDragEnd={handleDragEnd}
-      >
-        <BmcGrid
-          data={data}
-          selectedZoneKey={selectedZoneKey}
-          selectedItemId={selectedItemId}
-          onUpdateHeader={updateHeader}
-          onSelectZone={selectZone}
-          onSelectItem={selectItem}
-          onQuickAddNote={(zoneKey) => handleAddNote(zoneKey)}
-          onUpdateItem={updateItem}
-          onDeleteItem={deleteItem}
-        />
-      </DndContext>
+        onUpdateHeader={updateHeader}
+        onSelectZone={selectZone}
+        onSelectItem={selectItem}
+        onQuickAddNote={handleQuickAddNote}
+        onUpdateItem={updateItem}
+        onDeleteItem={deleteItem}
+      />
     ),
     [
-      sensors,
       handleDragEnd,
       data,
       selectedZoneKey,
@@ -580,7 +631,7 @@ export function BmcEngineWorkspace({
       updateHeader,
       selectZone,
       selectItem,
-      handleAddNote,
+      handleQuickAddNote,
       updateItem,
       deleteItem,
     ],
