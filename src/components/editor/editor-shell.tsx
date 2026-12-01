@@ -5,9 +5,7 @@ import { Blocks, SlidersHorizontal } from "lucide-react";
 import { DIAGRAM_TYPES, isDiagramTypeId } from "@/lib/diagram-types";
 import type { ProjectRecord } from "@/lib/db/dexie-db";
 import { projectsRepository } from "@/lib/db/projects-repository";
-import { useDebouncedSave } from "@/hooks/use-debounced-save";
-import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
+import { useDebouncedSave, type SaveStatus } from "@/hooks/use-debounced-save";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -16,12 +14,16 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { ToastContainer } from "@/components/ui/toast";
 import { EditorNotFound } from "@/components/editor/editor-not-found";
 import { EditorTopBar } from "@/components/editor/editor-top-bar";
 import { ExportRegistryProvider } from "@/components/editor/export-context";
 import { ExportModal } from "@/components/editor/export-modal";
+import {
+  NodeDiagramWorkspace,
+  type NodeEngineBridge,
+} from "@/components/editor/node-engine/node-diagram-workspace";
 import { SampleExportCanvas } from "@/components/editor/sample-export-canvas";
-import { ToastContainer } from "@/components/ui/toast";
 
 export interface EditorShellProps {
   routeType: string;
@@ -58,6 +60,10 @@ export default function EditorShell({
   const [elementsDrawerOpen, setElementsDrawerOpen] = React.useState(false);
   const [inspectorDrawerOpen, setInspectorDrawerOpen] = React.useState(false);
   const [exportModalOpen, setExportModalOpen] = React.useState(false);
+
+  const [nodeBridge, setNodeBridge] = React.useState<NodeEngineBridge | null>(
+    null,
+  );
 
   React.useEffect(() => {
     let active = true;
@@ -102,7 +108,11 @@ export default function EditorShell({
     };
   }, [routeType, projectId]);
 
-  const { status: saveStatus, scheduleSave, flush } = useDebouncedSave<string>({
+  const {
+    status: titleSaveStatus,
+    scheduleSave: scheduleTitleSave,
+    flush: flushTitle,
+  } = useDebouncedSave<string>({
     delayMs: 450,
     onSave: async (nextTitle) => {
       if (!project) return;
@@ -113,14 +123,40 @@ export default function EditorShell({
         trimmed,
       );
       lastSavedTitleRef.current = updated.title;
-      setProject(updated);
+      setProject((prev) =>
+        prev ? { ...prev, title: updated.title, updatedAt: updated.updatedAt } : prev,
+      );
     },
   });
+
+  const {
+    status: dataSaveStatus,
+    scheduleSave: scheduleDataSave,
+  } = useDebouncedSave<Record<string, unknown>>({
+    delayMs: 500,
+    onSave: async (nextData) => {
+      if (!project) return;
+      const updated = await projectsRepository.updateProjectData(
+        project.id,
+        nextData,
+      );
+      setProject((prev) =>
+        prev ? { ...prev, data: updated.data, updatedAt: updated.updatedAt } : prev,
+      );
+    },
+  });
+
+  const combinedSaveStatus: SaveStatus =
+    titleSaveStatus === "error" || dataSaveStatus === "error"
+      ? "error"
+      : titleSaveStatus === "saving" || dataSaveStatus === "saving"
+        ? "saving"
+        : "saved";
 
   function handleTitleChange(nextTitle: string) {
     setTitleDraft(nextTitle);
     if (nextTitle.trim().length > 0) {
-      scheduleSave(nextTitle);
+      scheduleTitleSave(nextTitle);
     }
   }
 
@@ -129,7 +165,7 @@ export default function EditorShell({
       setTitleDraft(lastSavedTitleRef.current);
       return;
     }
-    void flush();
+    void flushTitle();
   }
 
   if (isLoading) {
@@ -150,71 +186,45 @@ export default function EditorShell({
   }
 
   const meta = DIAGRAM_TYPES[project.type];
-  const TypeIcon = meta.icon;
+  const isNodeEngineProject =
+    project.type === "concept-map" || project.type === "flowchart";
 
-  const defaultElementsContent = (
-    <div className="space-y-3">
-      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-        Herramientas — {meta.label}
-      </p>
-      <div className="rounded-xl border border-dashed border-border bg-background/70 p-4 text-xs text-muted-foreground">
-        Aquí aparecerán los nodos, bloques y conectores específicos para{" "}
-        <span className="font-medium text-foreground">{meta.label}</span>.
-      </div>
-    </div>
-  );
-
-  const defaultInspectorContent = (
-    <div className="space-y-4">
-      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-        Propiedades del proyecto
-      </p>
-      <div className="space-y-2.5 rounded-xl border border-border bg-background/70 p-3.5 text-xs">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-muted-foreground">Herramienta</span>
-          <Badge className={cn("font-medium", meta.badgeClassName)}>
-            <TypeIcon className="h-3 w-3" />
-            {meta.label}
-          </Badge>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-muted-foreground">ID local</span>
-          <span className="max-w-36 truncate font-mono text-[11px] text-foreground">
-            {project.id}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-muted-foreground">Almacenamiento</span>
-          <span className="font-medium text-foreground">IndexedDB local</span>
-        </div>
-      </div>
-      <div className="rounded-xl border border-dashed border-border bg-background/70 p-4 text-xs text-muted-foreground">
-        Selecciona un elemento del lienzo para editar sus propiedades cuando el
-        motor visual esté conectado.
-      </div>
-    </div>
-  );
-
-  const defaultCanvasContent = (
-    <SampleExportCanvas
-      projectTitle={titleDraft.trim() || project.title}
-      diagramType={project.type}
-    />
-  );
+  const activeElementsPanel =
+    elementsPanel ?? nodeBridge?.elementsPanel ?? null;
+  const activeCanvasArea =
+    canvasArea ??
+    nodeBridge?.canvasArea ?? (
+      <SampleExportCanvas
+        projectTitle={titleDraft.trim() || project.title}
+        diagramType={project.type}
+      />
+    );
+  const activeInspectorPanel =
+    inspectorPanel ?? nodeBridge?.inspectorPanel ?? null;
 
   return (
     <ExportRegistryProvider>
+      {isNodeEngineProject ? (
+        <NodeDiagramWorkspace
+          key={project.id}
+          diagramType={project.type}
+          initialData={project.data}
+          onPersistData={scheduleDataSave}
+          onBridgeReady={setNodeBridge}
+        />
+      ) : null}
+
       <div className="flex h-screen flex-col overflow-hidden bg-background">
         <EditorTopBar
           title={titleDraft}
           diagramType={project.type}
-          saveStatus={saveStatus}
-          canUndo={canUndo}
-          canRedo={canRedo}
+          saveStatus={combinedSaveStatus}
+          canUndo={isNodeEngineProject ? Boolean(nodeBridge?.canUndo) : canUndo}
+          canRedo={isNodeEngineProject ? Boolean(nodeBridge?.canRedo) : canRedo}
           onTitleChange={handleTitleChange}
           onTitleCommit={handleTitleCommit}
-          onUndo={onUndo}
-          onRedo={onRedo}
+          onUndo={isNodeEngineProject ? nodeBridge?.onUndo : onUndo}
+          onRedo={isNodeEngineProject ? nodeBridge?.onRedo : onRedo}
           onExportClick={() => {
             if (onExportClick) {
               onExportClick();
@@ -230,18 +240,18 @@ export default function EditorShell({
             aria-label="Panel de elementos"
             className="hidden w-72 shrink-0 overflow-y-auto border-r border-border bg-card p-4 lg:block"
           >
-            {elementsPanel ?? defaultElementsContent}
+            {activeElementsPanel}
           </aside>
 
-          <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-100/70 p-3 pb-20 sm:p-5 lg:pb-5">
-            {canvasArea ?? defaultCanvasContent}
+          <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-100/70 p-3 pb-20 sm:p-4 lg:pb-4">
+            {activeCanvasArea}
           </main>
 
           <aside
             aria-label="Inspector de propiedades"
             className="hidden w-80 shrink-0 overflow-y-auto border-l border-border bg-card p-4 lg:block"
           >
-            {inspectorPanel ?? defaultInspectorContent}
+            {activeInspectorPanel}
           </aside>
         </div>
 
@@ -280,7 +290,7 @@ export default function EditorShell({
                 Herramientas disponibles para {meta.label}.
               </SheetDescription>
             </SheetHeader>
-            <div className="mt-2">{elementsPanel ?? defaultElementsContent}</div>
+            <div className="mt-2">{activeElementsPanel}</div>
           </SheetContent>
         </Sheet>
 
@@ -292,9 +302,7 @@ export default function EditorShell({
                 Propiedades y metadatos del diagrama actual.
               </SheetDescription>
             </SheetHeader>
-            <div className="mt-2">
-              {inspectorPanel ?? defaultInspectorContent}
-            </div>
+            <div className="mt-2">{activeInspectorPanel}</div>
           </SheetContent>
         </Sheet>
 

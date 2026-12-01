@@ -58,6 +58,23 @@ export const projectsRepository = {
     return updated;
   },
 
+  async updateProjectData(
+    id: string,
+    data: Record<string, unknown>,
+  ): Promise<ProjectRecord> {
+    const existing = await db.projects.get(id);
+    if (!existing) {
+      throw new Error("No se encontró el proyecto solicitado.");
+    }
+    const updated: ProjectRecord = {
+      ...existing,
+      data: structuredClone(data),
+      updatedAt: Date.now(),
+    };
+    await db.projects.put(updated);
+    return updated;
+  },
+
   async duplicateProject(id: string): Promise<ProjectRecord> {
     const existing = await db.projects.get(id);
     if (!existing) {
