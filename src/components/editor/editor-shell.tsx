@@ -18,7 +18,10 @@ import {
 } from "@/components/ui/sheet";
 import { EditorNotFound } from "@/components/editor/editor-not-found";
 import { EditorTopBar } from "@/components/editor/editor-top-bar";
-import { ExportPlaceholderModal } from "@/components/editor/export-placeholder-modal";
+import { ExportRegistryProvider } from "@/components/editor/export-context";
+import { ExportModal } from "@/components/editor/export-modal";
+import { SampleExportCanvas } from "@/components/editor/sample-export-canvas";
+import { ToastContainer } from "@/components/ui/toast";
 
 export interface EditorShellProps {
   routeType: string;
@@ -193,127 +196,116 @@ export default function EditorShell({
   );
 
   const defaultCanvasContent = (
-    <div className="flex h-full w-full flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/80 p-6 text-center shadow-2xs">
-      <div
-        className={cn(
-          "mb-4 flex h-14 w-14 items-center justify-center rounded-2xl",
-          meta.accentClassName,
-        )}
-      >
-        <TypeIcon className="h-7 w-7" />
-      </div>
-      <Badge className={cn("mb-3", meta.badgeClassName)}>{meta.label}</Badge>
-      <h1 className="text-xl font-semibold text-foreground sm:text-2xl">
-        {titleDraft.trim() || project.title}
-      </h1>
-      <p className="mt-2 max-w-md text-sm text-muted-foreground">
-        Cascarón del editor listo. Este lienzo cargará las herramientas
-        interactivas de <span className="font-medium">{meta.label}</span> en
-        las siguientes fases.
-      </p>
-    </div>
+    <SampleExportCanvas
+      projectTitle={titleDraft.trim() || project.title}
+      diagramType={project.type}
+    />
   );
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-background">
-      <EditorTopBar
-        title={titleDraft}
-        diagramType={project.type}
-        saveStatus={saveStatus}
-        canUndo={canUndo}
-        canRedo={canRedo}
-        onTitleChange={handleTitleChange}
-        onTitleCommit={handleTitleCommit}
-        onUndo={onUndo}
-        onRedo={onRedo}
-        onExportClick={() => {
-          if (onExportClick) {
-            onExportClick();
-          } else {
-            setExportModalOpen(true);
-          }
-        }}
-      />
+    <ExportRegistryProvider>
+      <div className="flex h-screen flex-col overflow-hidden bg-background">
+        <EditorTopBar
+          title={titleDraft}
+          diagramType={project.type}
+          saveStatus={saveStatus}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onTitleChange={handleTitleChange}
+          onTitleCommit={handleTitleCommit}
+          onUndo={onUndo}
+          onRedo={onRedo}
+          onExportClick={() => {
+            if (onExportClick) {
+              onExportClick();
+            } else {
+              setExportModalOpen(true);
+            }
+          }}
+        />
 
-      {/* Desktop: 3-column workspace (lg+); Mobile/Tablet (< lg): full-screen canvas */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <aside
-          aria-label="Panel de elementos"
-          className="hidden w-72 shrink-0 overflow-y-auto border-r border-border bg-card p-4 lg:block"
-        >
-          {elementsPanel ?? defaultElementsContent}
-        </aside>
-
-        <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-100/70 p-3 pb-20 sm:p-5 lg:pb-5">
-          {canvasArea ?? defaultCanvasContent}
-        </main>
-
-        <aside
-          aria-label="Inspector de propiedades"
-          className="hidden w-80 shrink-0 overflow-y-auto border-l border-border bg-card p-4 lg:block"
-        >
-          {inspectorPanel ?? defaultInspectorContent}
-        </aside>
-      </div>
-
-      {/* Mobile & Tablet (< lg): bottom floating bar for Elements and Inspector Drawers */}
-      <div className="fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 pointer-events-none lg:hidden">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-border bg-card/95 p-1.5 shadow-lg backdrop-blur-xs">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setElementsDrawerOpen(true)}
-            className="rounded-full"
+        {/* Desktop: 3-column workspace (lg+); Mobile/Tablet (< lg): full-screen canvas */}
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <aside
+            aria-label="Panel de elementos"
+            className="hidden w-72 shrink-0 overflow-y-auto border-r border-border bg-card p-4 lg:block"
           >
-            <Blocks className="h-4 w-4" />
-            Elementos
-          </Button>
-          <div className="h-4 w-px bg-border" />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setInspectorDrawerOpen(true)}
-            className="rounded-full"
+            {elementsPanel ?? defaultElementsContent}
+          </aside>
+
+          <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-100/70 p-3 pb-20 sm:p-5 lg:pb-5">
+            {canvasArea ?? defaultCanvasContent}
+          </main>
+
+          <aside
+            aria-label="Inspector de propiedades"
+            className="hidden w-80 shrink-0 overflow-y-auto border-l border-border bg-card p-4 lg:block"
           >
-            <SlidersHorizontal className="h-4 w-4" />
-            Inspector
-          </Button>
-        </div>
-      </div>
-
-      <Sheet open={elementsDrawerOpen} onOpenChange={setElementsDrawerOpen}>
-        <SheetContent side="left" className="overflow-y-auto">
-          <SheetHeader>
-            <SheetTitle>Elementos</SheetTitle>
-            <SheetDescription>
-              Herramientas disponibles para {meta.label}.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="mt-2">{elementsPanel ?? defaultElementsContent}</div>
-        </SheetContent>
-      </Sheet>
-
-      <Sheet open={inspectorDrawerOpen} onOpenChange={setInspectorDrawerOpen}>
-        <SheetContent side="right" className="overflow-y-auto">
-          <SheetHeader>
-            <SheetTitle>Inspector</SheetTitle>
-            <SheetDescription>
-              Propiedades y metadatos del diagrama actual.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="mt-2">
             {inspectorPanel ?? defaultInspectorContent}
-          </div>
-        </SheetContent>
-      </Sheet>
+          </aside>
+        </div>
 
-      <ExportPlaceholderModal
-        open={exportModalOpen}
-        projectTitle={titleDraft.trim() || project.title}
-        onOpenChange={setExportModalOpen}
-      />
-    </div>
+        {/* Mobile & Tablet (< lg): bottom floating bar for Elements and Inspector Drawers */}
+        <div className="fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 pointer-events-none lg:hidden">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-border bg-card/95 p-1.5 shadow-lg backdrop-blur-xs">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setElementsDrawerOpen(true)}
+              className="rounded-full"
+            >
+              <Blocks className="h-4 w-4" />
+              Elementos
+            </Button>
+            <div className="h-4 w-px bg-border" />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setInspectorDrawerOpen(true)}
+              className="rounded-full"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              Inspector
+            </Button>
+          </div>
+        </div>
+
+        <Sheet open={elementsDrawerOpen} onOpenChange={setElementsDrawerOpen}>
+          <SheetContent side="left" className="overflow-y-auto">
+            <SheetHeader>
+              <SheetTitle>Elementos</SheetTitle>
+              <SheetDescription>
+                Herramientas disponibles para {meta.label}.
+              </SheetDescription>
+            </SheetHeader>
+            <div className="mt-2">{elementsPanel ?? defaultElementsContent}</div>
+          </SheetContent>
+        </Sheet>
+
+        <Sheet open={inspectorDrawerOpen} onOpenChange={setInspectorDrawerOpen}>
+          <SheetContent side="right" className="overflow-y-auto">
+            <SheetHeader>
+              <SheetTitle>Inspector</SheetTitle>
+              <SheetDescription>
+                Propiedades y metadatos del diagrama actual.
+              </SheetDescription>
+            </SheetHeader>
+            <div className="mt-2">
+              {inspectorPanel ?? defaultInspectorContent}
+            </div>
+          </SheetContent>
+        </Sheet>
+
+        <ExportModal
+          open={exportModalOpen}
+          projectTitle={titleDraft.trim() || project.title}
+          onOpenChange={setExportModalOpen}
+        />
+
+        <ToastContainer />
+      </div>
+    </ExportRegistryProvider>
   );
 }
