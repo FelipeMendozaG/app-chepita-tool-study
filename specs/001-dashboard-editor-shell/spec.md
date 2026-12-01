@@ -115,7 +115,7 @@ Al abrir un proyecto en `/editor/[type]/[id]`, el usuario accede a un espacio de
 
 ## Assumptions
 
-- Los tipos de diagrama se identifican en las rutas mediante slugs consistentes en inglés o español (por ejemplo: `concept-map`, `ishikawa`, `flowchart`, `process`, `canva`, `bmc`), mientras que todas las etiquetas visibles al usuario se muestran en español.
+- Los tipos de diagrama se identifican en las rutas mediante el catálogo cerrado de slugs (`concept-map`, `ishikawa`, `flowchart`, `process`, `canva`, `bmc`), mientras que todas las etiquetas visibles al usuario se muestran en español.
 - El guardado automático con debounce en el editor aplica inicialmente al título editable en línea (y deja preparado el contrato de estado para que las Features 3–6 conecten los nodos, aristas y propiedades del lienzo).
 - Los botones de deshacer/rehacer en el cascarón del editor se muestran en estado base (deshabilitados o con historial vacío) hasta que los lienzos de las Features 3–6 registren acciones.
 - La pantalla `/prompts` y el modal "Exportar" del editor son placeholders funcionales limpios que serán completados en las Features 7 y 2 respectivamente.
