@@ -19,6 +19,7 @@ import { EditorNotFound } from "@/components/editor/editor-not-found";
 import { EditorTopBar } from "@/components/editor/editor-top-bar";
 import { ExportRegistryProvider } from "@/components/editor/export-context";
 import { ExportModal } from "@/components/editor/export-modal";
+import { BmcEngineWorkspace } from "@/components/editor/bmc-engine/bmc-engine-workspace";
 import {
   NodeDiagramWorkspace,
   type NodeEngineBridge,
@@ -191,13 +192,15 @@ export default function EditorShell({
     project.type === "flowchart" ||
     project.type === "ishikawa" ||
     project.type === "process";
+  const isBmcProject = project.type === "bmc";
+  const hasActiveEngine = isNodeEngineProject || isBmcProject;
 
   const activeElementsPanel =
     elementsPanel ?? nodeBridge?.elementsPanel ?? null;
   const activeCanvasArea =
     canvasArea ??
     nodeBridge?.canvasArea ??
-    (isNodeEngineProject ? null : (
+    (hasActiveEngine ? null : (
       <SampleExportCanvas
         projectTitle={titleDraft.trim() || project.title}
         diagramType={project.type}
@@ -218,17 +221,28 @@ export default function EditorShell({
         />
       ) : null}
 
+      {isBmcProject ? (
+        <BmcEngineWorkspace
+          key={project.id}
+          projectId={project.id}
+          projectTitle={titleDraft.trim() || project.title}
+          initialData={project.data}
+          onPersistData={scheduleDataSave}
+          onBridgeReady={setNodeBridge}
+        />
+      ) : null}
+
       <div className="flex h-screen flex-col overflow-hidden bg-background">
         <EditorTopBar
           title={titleDraft}
           diagramType={project.type}
           saveStatus={combinedSaveStatus}
-          canUndo={isNodeEngineProject ? Boolean(nodeBridge?.canUndo) : canUndo}
-          canRedo={isNodeEngineProject ? Boolean(nodeBridge?.canRedo) : canRedo}
+          canUndo={hasActiveEngine ? Boolean(nodeBridge?.canUndo) : canUndo}
+          canRedo={hasActiveEngine ? Boolean(nodeBridge?.canRedo) : canRedo}
           onTitleChange={handleTitleChange}
           onTitleCommit={handleTitleCommit}
-          onUndo={isNodeEngineProject ? nodeBridge?.onUndo : onUndo}
-          onRedo={isNodeEngineProject ? nodeBridge?.onRedo : onRedo}
+          onUndo={hasActiveEngine ? nodeBridge?.onUndo : onUndo}
+          onRedo={hasActiveEngine ? nodeBridge?.onRedo : onRedo}
           onExportClick={() => {
             if (onExportClick) {
               onExportClick();

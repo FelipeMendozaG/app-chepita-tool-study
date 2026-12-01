@@ -1,4 +1,5 @@
 import { isDiagramTypeId, type DiagramTypeId } from "@/lib/diagram-types";
+import type { SerializedBackupAsset } from "@/lib/db/asset-service";
 
 export const BACKUP_FORMAT_ID = "app-study-chepita-backup" as const;
 export const BACKUP_SCHEMA_VERSION = 1 as const;
@@ -16,6 +17,7 @@ export interface ProjectBackupV1 {
   schemaVersion: typeof BACKUP_SCHEMA_VERSION;
   exportedAt: string;
   project: ProjectBackupPayload;
+  assets?: SerializedBackupAsset[];
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -96,6 +98,17 @@ export function parseProjectBackup(
       ? updatedAt
       : undefined;
 
+  const assets: SerializedBackupAsset[] | undefined = Array.isArray(raw.assets)
+    ? raw.assets.filter(
+        (item): item is SerializedBackupAsset =>
+          isPlainObject(item) &&
+          typeof item.id === "string" &&
+          typeof item.name === "string" &&
+          typeof item.mimeType === "string" &&
+          typeof item.dataUrl === "string",
+      )
+    : undefined;
+
   return {
     ok: true,
     value: {
@@ -109,6 +122,7 @@ export function parseProjectBackup(
         createdAt: normalizedCreatedAt,
         updatedAt: normalizedUpdatedAt,
       },
+      ...(assets && assets.length > 0 ? { assets } : {}),
     },
   };
 }

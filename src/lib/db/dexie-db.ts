@@ -13,13 +13,27 @@ export interface ProjectRecord {
   updatedAt: number;
 }
 
+export interface AssetRecord {
+  id: string;
+  projectId: string;
+  name: string;
+  mimeType: string;
+  blob: Blob;
+  createdAt: number;
+}
+
 class StudyChepitaDB extends Dexie {
   projects!: EntityTable<ProjectRecord, "id">;
+  assets!: EntityTable<AssetRecord, "id">;
 
   constructor() {
     super("app-study-chepita-db");
     this.version(1).stores({
       projects: "&id, type, title, updatedAt, createdAt",
+    });
+    this.version(2).stores({
+      projects: "&id, type, title, updatedAt, createdAt",
+      assets: "&id, projectId, createdAt",
     });
   }
 }
