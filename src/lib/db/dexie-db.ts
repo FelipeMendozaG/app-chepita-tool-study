@@ -2,6 +2,7 @@
 
 import Dexie, { type EntityTable } from "dexie";
 import type { DiagramTypeId } from "@/lib/diagram-types";
+import type { SavedPromptRecord } from "@/types/prompt";
 
 export interface ProjectRecord {
   id: string;
@@ -25,6 +26,7 @@ export interface AssetRecord {
 class StudyChepitaDB extends Dexie {
   projects!: EntityTable<ProjectRecord, "id">;
   assets!: EntityTable<AssetRecord, "id">;
+  prompts!: EntityTable<SavedPromptRecord, "id">;
 
   constructor() {
     super("app-study-chepita-db");
@@ -34,6 +36,11 @@ class StudyChepitaDB extends Dexie {
     this.version(2).stores({
       projects: "&id, type, title, updatedAt, createdAt",
       assets: "&id, projectId, createdAt",
+    });
+    this.version(3).stores({
+      projects: "&id, type, title, updatedAt, createdAt",
+      assets: "&id, projectId, createdAt",
+      prompts: "&id, category, updatedAt, createdAt",
     });
   }
 }
