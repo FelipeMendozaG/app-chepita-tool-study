@@ -5,6 +5,15 @@
 **Status**: Draft  
 **Input**: User description: "Feature 6: Editor Libre tipo Canva para diagramas visuales, infografías y láminas estudiantiles."
 
+## Clarifications
+
+### Session 2026-12-01
+
+- Q: ¿El editor debe soportar selección única de un elemento a la vez o selección múltiple (con `Shift+clic` o recuadro de arrastre) para mover, alinear o eliminar varios elementos juntos? → A: B — Selección múltiple básica (mover, duplicar y eliminar varios elementos juntos; el inspector oculta propiedades individuales).
+- Q: Dado que el editor soportará recuadro de selección múltiple y desplazamiento del área de trabajo (pan), ¿cómo debe activarse el desplazamiento (pan) tanto con mouse como en pantalla táctil para evitar conflictos? → A: A — Botón alternador "Mano" en controles de zoom + `Espacio+arrastrar` / botón central en mouse + pellizco/arrastre con dos dedos en táctil.
+- Q: Al redimensionar un elemento de texto directamente sobre el lienzo con el manejador visual, ¿cómo deben comportarse las esquinas frente a los bordes laterales? → A: A — Bordes laterales ajustan el ancho del cuadro (wrapping) y esquinas escalan proporcionalmente el tamaño de fuente (sincronizado con el inspector).
+- Q: Cuando un elemento se mueve o redimensiona de modo que sobresale fuera de los bordes de la mesa de trabajo (artboard), ¿cómo debe mostrarse durante la edición frente a la exportación? → A: A — Recortar al borde de la mesa de trabajo tanto en pantalla como al exportar (WYSIWYG), manteniendo seleccionable el elemento.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Configurar el lienzo libre e insertar elementos básicos (Priority: P1)
@@ -88,24 +97,25 @@ Como estudiante, quiero exportar únicamente mi mesa de trabajo en PNG, JPG, JPE
 ### Functional Requirements
 
 - **FR-001**: El sistema DEBE integrar el editor de lienzo libre dentro del espacio de trabajo del editor cuando el tipo de proyecto sea `canva`, conectado al autoguardado local con rebote (~500 ms), al historial Deshacer/Rehacer de la barra superior (`Ctrl+Z` / `Ctrl+Y`) y al modal de exportación universal (PNG, JPG, JPEG, PDF, HTML).
-- **FR-002**: El sistema DEBE ofrecer una mesa de trabajo (artboard) con dimensiones configurables mediante los preajustes: "Presentación / Diapositiva 16:9" (`1280 × 720 px`, por defecto), "Infografía vertical" (`800 × 1400 px`), "Hoja A4 Vertical" (`794 × 1123 px`), "Cuadrado / Post" (`1080 × 1080 px`) y "Tamaño personalizado" (`ancho × alto`).
+- **FR-002**: El sistema DEBE ofrecer una mesa de trabajo (artboard) con dimensiones configurables mediante los preajustes: "Presentación / Diapositiva 16:9" (`1280 × 720 px`, por defecto), "Infografía vertical" (`800 × 1400 px`), "Hoja A4 Vertical" (`794 × 1123 px`), "Cuadrado / Post" (`1080 × 1080 px`) y "Tamaño personalizado" (`ancho × alto`), recortando visualmente al borde de la mesa de trabajo cualquier porción de elemento que sobresalga (manteniendo el elemento seleccionable y su manejador accesible).
 - **FR-003**: El sistema DEBE permitir configurar el color de fondo de la mesa de trabajo, incluyendo la opción de fondo transparente (preservada al exportar en PNG).
-- **FR-004**: El sistema DEBE proveer controles de zoom (`+`, `-`, ajustar a pantalla) y desplazamiento del área de trabajo (pan), utilizables tanto con mouse/teclado como mediante gestos táctiles en móvil y tablet.
+- **FR-004**: El sistema DEBE proveer controles de zoom (`+`, `-`, ajustar a pantalla) y desplazamiento del área de trabajo (pan) mediante botón alternador "Mano", `Espacio + arrastrar` o clic central en mouse, y gesto táctil de dos dedos (pellizco/arrastre) en móvil y tablet.
 - **FR-005**: El panel izquierdo DEBE organizar por pestañas o secciones la inserción de elementos (por clic/toque o arrastrar y soltar al lienzo):
   - Textos: Título grande, Subtítulo y Cuerpo de texto.
   - Formas: Rectángulo, Rectángulo redondeado, Círculo/Elipse, Triángulo, Estrella, Línea y Flecha.
   - Imágenes: carga desde el dispositivo al almacenamiento local de activos del proyecto y galería de imágenes del proyecto actual para reutilizarlas.
   - Plantillas rápidas: "Lienzo en blanco", "Infografía de Resumen (3 bloques)" y "Portada / Lámina de Exposición", solicitando confirmación si el lienzo ya contiene elementos.
-- **FR-006**: El lienzo DEBE permitir seleccionar elementos, moverlos mediante arrastre, redimensionarlos desde esquinas y bordes, y rotarlos mediante un manejador visual dedicado.
+- **FR-006**: El lienzo DEBE permitir seleccionar uno o varios elementos (`Shift+clic` o recuadro de selección), mover la selección mediante arrastre y, cuando haya un único elemento seleccionado, redimensionarlo desde esquinas/bordes y rotarlo mediante un manejador visual dedicado. En elementos de texto, los bordes laterales ajustan el ancho del cuadro (reacomodando saltos de línea) y las esquinas escalan proporcionalmente el tamaño de fuente sincronizado con el inspector.
 - **FR-007**: El lienzo DEBE permitir editar el contenido de cualquier elemento de texto directamente sobre el lienzo mediante doble clic (o doble toque), aislando los atajos de borrado mientras la edición inline está activa.
-- **FR-008**: El editor DEBE soportar atajos de teclado sobre el elemento seleccionado (cuando no se edita texto): `Supr`/`Backspace` para eliminar, `Ctrl+D` para duplicar, `Ctrl+Z` / `Ctrl+Y` para deshacer/rehacer y teclas de flecha para desplazar con precisión.
+- **FR-008**: El editor DEBE soportar atajos de teclado sobre el elemento o selección múltiple activa (cuando no se edita texto): `Supr`/`Backspace` para eliminar, `Ctrl+D` para duplicar, `Ctrl+Z` / `Ctrl+Y` para deshacer/rehacer y teclas de flecha para desplazar con precisión.
 - **FR-009**: El lienzo DEBE mostrar guías visuales suaves (y ajuste opcional) al acercar un elemento al centro horizontal o vertical de la mesa de trabajo.
 - **FR-010**: El panel derecho DEBE mostrar la configuración de la mesa de trabajo cuando no hay ningún elemento seleccionado (preajuste, dimensiones manuales y color/transparencia de fondo).
-- **FR-011**: Cuando hay un elemento seleccionado, el panel derecho DEBE mostrar:
+- **FR-011**: Cuando hay un único elemento seleccionado, el panel derecho DEBE mostrar:
   - Propiedades generales: posición (`X`, `Y`), tamaño (`ancho`, `alto`), rotación, opacidad (`0%` a `100%`), acciones de orden de capas (Traer al frente, Subir una capa, Bajar una capa, Enviar al fondo), bloqueo/desbloqueo, duplicación y eliminación.
   - Propiedades de texto: contenido, selector de al menos 5 familias tipográficas limpias (Sans, Serif, Mono, Display, Cursiva), tamaño de fuente, negrita, cursiva, alineación y color.
   - Propiedades de formas, líneas y flechas: color de relleno, color de borde, grosor de borde y radio de esquina (para rectángulos).
   - Propiedades de imágenes: ajuste de proporción, radio de bordes redondeados y color/grosor de marco opcional.
+  - Cuando haya múltiples elementos seleccionados, el panel derecho DEBE ocultar las propiedades individuales y mostrar únicamente acciones en lote (duplicar selección, eliminar selección y alinear/deseleccionar).
 - **FR-012**: El panel derecho (o su pestaña "Capas") DEBE incluir una lista compacta de capas que permita seleccionar, ocultar/mostrar y reordenar elementos del lienzo.
 - **FR-013**: Al exportar (PNG, JPG, JPEG, PDF o HTML), el sistema DEBE capturar únicamente el área exacta de la mesa de trabajo a su resolución real multiplicada por la escala elegida (`1x`, `2x` o `3x`), ocultando automáticamente manejadores de selección, guías y el fondo gris exterior del espacio de trabajo.
 
