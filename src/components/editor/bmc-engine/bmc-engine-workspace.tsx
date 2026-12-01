@@ -72,7 +72,7 @@ function escapeHtml(value: string): string {
 async function renderClassicBmcOffscreen(
   data: BmcDiagramData,
   backgroundColor: string | null,
-): Promise<{ node: HTMLElement; width: number; height: number }> {
+): Promise<{ host: HTMLElement; node: HTMLElement; width: number; height: number }> {
   const assetIds = new Set<string>();
   for (const key of BMC_ZONE_KEYS) {
     for (const item of data.zones[key].items) {
@@ -90,10 +90,14 @@ async function renderClassicBmcOffscreen(
     }),
   );
 
+  const host = document.createElement("div");
+  host.style.position = "fixed";
+  host.style.left = "-99999px";
+  host.style.top = "0";
+  host.style.pointerEvents = "none";
+
   const container = document.createElement("div");
-  container.style.position = "fixed";
-  container.style.left = "-99999px";
-  container.style.top = "0";
+  container.style.position = "relative";
   container.style.width = "1400px";
   container.style.padding = "24px";
   container.style.boxSizing = "border-box";
@@ -176,7 +180,8 @@ async function renderClassicBmcOffscreen(
   </div>`;
 
   container.innerHTML = `${headerHtml}${gridHtml}`;
-  document.body.appendChild(container);
+  host.appendChild(container);
+  document.body.appendChild(host);
 
   const imgs = Array.from(container.querySelectorAll("img"));
   await Promise.all(
@@ -187,6 +192,7 @@ async function renderClassicBmcOffscreen(
 
   const rect = container.getBoundingClientRect();
   return {
+    host,
     node: container,
     width: Math.ceil(rect.width),
     height: Math.ceil(rect.height),
@@ -524,7 +530,7 @@ export function BmcEngineWorkspace({
       kind: "image-generator",
       generateImage: async ({ scale, backgroundColor }) => {
         const currentData = useBmcStore.getState().data;
-        const { node, width, height } = await renderClassicBmcOffscreen(
+        const { host, node, width, height } = await renderClassicBmcOffscreen(
           currentData,
           backgroundColor,
         );
@@ -538,7 +544,7 @@ export function BmcEngineWorkspace({
           });
           return { dataUrl, width, height };
         } finally {
-          node.remove();
+          host.remove();
         }
       },
     }),

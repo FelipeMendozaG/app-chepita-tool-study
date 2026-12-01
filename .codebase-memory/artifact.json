@@ -1,11 +1,11 @@
 {
     "schema_version": 2,
-    "commit": "d36e01ef8f33a0b164bc79a70a1d03d558f0547d",
-    "indexed_at": "2026-12-01T06:56:38Z",
+    "commit": "1e76e79ea28e340b94b10425070773eadc9787a5",
+    "indexed_at": "2026-12-01T07:00:25Z",
     "project": "E-chepita-dev-app-study-chepita",
     "nodes": 1233,
     "edges": 2639,
     "original_size": 5242880,
-    "compressed_size": 841798,
+    "compressed_size": 843441,
     "compression_level": 9
 }
