@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+build/
+.git/
+.codebase-memory/
+specs/
+docs/
+coverage/
+*.log
+*.tsbuildinfo
+.env*
+.DS_Store
+Thumbs.db

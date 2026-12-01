@@ -103,6 +103,21 @@ npm run dev
 
 3. Abrir [http://localhost:3000](http://localhost:3000) en el navegador.
 
+## Ejecución con Docker
+
+El proyecto incluye un `Dockerfile` multi-etapa (basado en `node:24-alpine` y `output: "standalone"`) y `docker-compose.yml`:
+
+```bash
+# Opción 1: Usando Docker Compose
+docker compose up -d --build
+
+# Opción 2: Usando Docker CLI directamente
+docker build -t chepita-study .
+docker run -d -p 3000:3000 --name chepita-study chepita-study
+```
+
+Luego abre [http://localhost:3000](http://localhost:3000) en tu navegador.
+
 ## Scripts Disponibles
 
 | Comando | Descripción |
