@@ -89,7 +89,7 @@
 
 - [X] T014 Run `npm run lint` and `npx tsc --noEmit` to verify zero ESLint or TypeScript errors
 - [X] T015 Run `npm run build` to confirm clean Next.js production build with zero SSR issues
-- [ ] T016 Execute end-to-end validation scenarios in `specs/002-universal-export-engine/quickstart.md`
+- [X] T016 Execute end-to-end validation scenarios in `specs/002-universal-export-engine/quickstart.md`
 
 ---
 
