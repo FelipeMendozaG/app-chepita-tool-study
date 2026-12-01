@@ -19,8 +19,8 @@
 
 **Purpose**: Instalación de dependencias del motor 2D y creación de estructura base de tipos.
 
-- [ ] T001 Instalar `konva` (`^10.12.0`) y `react-konva` (`^19.3.2`) en `package.json` mediante `npm install konva react-konva`
-- [ ] T002 [P] Crear tipos, presets de artboard y familias tipográficas en `src/types/canva.ts` siguiendo `data-model.md` (`ArtboardConfig.presetId`, `ArtboardConfig.width`, `ArtboardConfig.height`, `ArtboardConfig.backgroundColor`, `ArtboardConfig.transparentBackground`, `CanvaElementBase.width`, `CanvaElementBase.height`, `CanvaElementBase.rotation`, `CanvaElementBase.opacity`, `CanvaTextElement.fontFamily`, `CanvaTextElement.fontSize`, `CanvaShapeElement.strokeWidth`, `CanvaShapeElement.cornerRadius`, `CanvaLineElement.strokeWidth`, `CanvaImageElement.imageFit`, `CanvaImageElement.cornerRadius`, `CanvaImageElement.strokeWidth`, `CanvaDiagramData.elements`)
+- [X] T001 Instalar `konva` (`^10.12.0`) y `react-konva` (`^19.3.2`) en `package.json` mediante `npm install konva react-konva`
+- [X] T002 [P] Crear tipos, presets de artboard y familias tipográficas en `src/types/canva.ts` siguiendo `data-model.md` (`ArtboardConfig.presetId`, `ArtboardConfig.width`, `ArtboardConfig.height`, `ArtboardConfig.backgroundColor`, `ArtboardConfig.transparentBackground`, `CanvaElementBase.width`, `CanvaElementBase.height`, `CanvaElementBase.rotation`, `CanvaElementBase.opacity`, `CanvaTextElement.fontFamily`, `CanvaTextElement.fontSize`, `CanvaShapeElement.strokeWidth`, `CanvaShapeElement.cornerRadius`, `CanvaLineElement.strokeWidth`, `CanvaImageElement.imageFit`, `CanvaImageElement.cornerRadius`, `CanvaImageElement.strokeWidth`, `CanvaDiagramData.elements`)
 
 ---
 
@@ -30,10 +30,10 @@
 
 **⚠️ CRITICAL**: Ninguna historia de usuario puede completarse sin el store y la integración base en `EditorShell`.
 
-- [ ] T003 Implementar el store `useCanvaStore` con `zustand` y `temporal` de `zundo` (`limit: 50`) en `src/store/use-canva-store.ts`, aplicando las reglas de validación de `data-model.md` (`ArtboardConfig.width`, `ArtboardConfig.height`, `CanvaElementBase.opacity`, `CanvaDiagramData.elements`) e incluyendo acciones de artboard, CRUD de elementos, selección múltiple (`selectedIds`), modo de herramienta (`toolMode: "select" | "pan"`), `editingTextId`, zoom/pan y reordenamiento de capas
-- [ ] T004 [P] Crear hook `useCanvaAssetImage` para cargar `ObjectURL` desde `assetService.getAssetObjectUrl` con limpieza `URL.revokeObjectURL` en `src/components/editor/canva-engine/use-canva-asset-image.ts`
-- [ ] T005 [P] Crear componente orquestador `CanvaEngineWorkspace` en `src/components/editor/canva-engine/canva-engine-workspace.tsx` conectando `useCanvaStore` con `onPersistData` (~500 ms), `onBridgeReady` (`NodeEngineBridge`) y el ciclo de vida de montaje/desmontaje
-- [ ] T006 Registrar `project.type === "canva"` en `src/components/editor/editor-shell.tsx` para renderizar `CanvaEngineWorkspace` siguiendo `contracts/canva-editor-contract.md`
+- [X] T003 Implementar el store `useCanvaStore` con `zustand` y `temporal` de `zundo` (`limit: 50`) en `src/store/use-canva-store.ts`, aplicando las reglas de validación de `data-model.md` (`ArtboardConfig.width`, `ArtboardConfig.height`, `CanvaElementBase.opacity`, `CanvaDiagramData.elements`) e incluyendo acciones de artboard, CRUD de elementos, selección múltiple (`selectedIds`), modo de herramienta (`toolMode: "select" | "pan"`), `editingTextId`, zoom/pan y reordenamiento de capas
+- [X] T004 [P] Crear hook `useCanvaAssetImage` para cargar `ObjectURL` desde `assetService.getAssetObjectUrl` con limpieza `URL.revokeObjectURL` en `src/components/editor/canva-engine/use-canva-asset-image.ts`
+- [X] T005 [P] Crear componente orquestador `CanvaEngineWorkspace` en `src/components/editor/canva-engine/canva-engine-workspace.tsx` conectando `useCanvaStore` con `onPersistData` (~500 ms), `onBridgeReady` (`NodeEngineBridge`) y el ciclo de vida de montaje/desmontaje
+- [X] T006 Registrar `project.type === "canva"` en `src/components/editor/editor-shell.tsx` para renderizar `CanvaEngineWorkspace` siguiendo `contracts/canva-editor-contract.md`
 
 **Checkpoint**: El proyecto `canva` carga en `EditorShell`, inicializa el store con artboard por defecto (`1280 × 720 px`) y sincroniza Undo/Redo y autoguardado.
 
@@ -47,11 +47,11 @@
 
 ### Implementation for User Story 1
 
-- [ ] T007 [P] [US1] Implementar `CanvaElementNode` en `src/components/editor/canva-engine/canva-element-node.tsx` para renderizar `text`, `shape` (`rect`, `rounded-rect`, `circle`, `triangle`, `star`), `line` (`line`, `arrow`) e `image` (usando `useCanvaAssetImage` y fallback seguro si falta el activo)
-- [ ] T008 [US1] Implementar `CanvaStageCanvas` en `src/components/editor/canva-engine/canva-stage-canvas.tsx` con `Stage`/`Layer` de `react-konva`, recorte WYSIWYG del artboard (`Group` con `clip`), fondo sólido o patrón damero visual cuando `transparentBackground` está activo, y soporte drop desde el panel izquierdo
-- [ ] T009 [P] [US1] Implementar `CanvaPalette` en `src/components/editor/canva-engine/canva-palette.tsx` con pestañas organizadas para insertar por clic/toque o drag & drop: Textos (Título grande, Subtítulo, Cuerpo), Formas (Rectángulo, Rectángulo redondeado, Círculo/Elipse, Triángulo, Estrella, Línea, Flecha) e Imágenes (subida con `assetService.saveAsset` + galería reutilizable del proyecto y eliminación de activos)
-- [ ] T010 [P] [US1] Crear sección de configuración del lienzo (sin selección) en `src/components/editor/canva-engine/canva-inspector.tsx` con selector de preajustes (`presentation-16-9`, `infographic-vertical`, `a4-vertical`, `square-post`, `custom`), inputs validados de ancho/alto (`100..4000 px`), color de fondo y toggle de fondo transparente
-- [ ] T011 [US1] Conectar `CanvaPalette`, `CanvaStageCanvas` y `CanvaInspector` dentro de `src/components/editor/canva-engine/canva-engine-workspace.tsx`
+- [X] T007 [P] [US1] Implementar `CanvaElementNode` en `src/components/editor/canva-engine/canva-element-node.tsx` para renderizar `text`, `shape` (`rect`, `rounded-rect`, `circle`, `triangle`, `star`), `line` (`line`, `arrow`) e `image` (usando `useCanvaAssetImage` y fallback seguro si falta el activo)
+- [X] T008 [US1] Implementar `CanvaStageCanvas` en `src/components/editor/canva-engine/canva-stage-canvas.tsx` con `Stage`/`Layer` de `react-konva`, recorte WYSIWYG del artboard (`Group` con `clip`), fondo sólido o patrón damero visual cuando `transparentBackground` está activo, y soporte drop desde el panel izquierdo
+- [X] T009 [P] [US1] Implementar `CanvaPalette` en `src/components/editor/canva-engine/canva-palette.tsx` con pestañas organizadas para insertar por clic/toque o drag & drop: Textos (Título grande, Subtítulo, Cuerpo), Formas (Rectángulo, Rectángulo redondeado, Círculo/Elipse, Triángulo, Estrella, Línea, Flecha) e Imágenes (subida con `assetService.saveAsset` + galería reutilizable del proyecto y eliminación de activos)
+- [X] T010 [P] [US1] Crear sección de configuración del lienzo (sin selección) en `src/components/editor/canva-engine/canva-inspector.tsx` con selector de preajustes (`presentation-16-9`, `infographic-vertical`, `a4-vertical`, `square-post`, `custom`), inputs validados de ancho/alto (`100..4000 px`), color de fondo y toggle de fondo transparente
+- [X] T011 [US1] Conectar `CanvaPalette`, `CanvaStageCanvas` y `CanvaInspector` dentro de `src/components/editor/canva-engine/canva-engine-workspace.tsx`
 
 **Checkpoint**: User Story 1 funcional e independientemente verificable como MVP.
 
@@ -65,11 +65,11 @@
 
 ### Implementation for User Story 2
 
-- [ ] T012 [US2] Integrar `Konva.Transformer` en `src/components/editor/canva-engine/canva-stage-canvas.tsx` para selección única activa (no bloqueada), configurando anclas de texto (`middle-left`/`middle-right` ajustan `width` para wrapping; esquinas escalan `fontSize` y `width` sincronizados con el store)
-- [ ] T013 [US2] Implementar selección múltiple (`Shift+clic` y recuadro marquee sobre fondo vacío), movimiento en grupo y guías visuales suaves de alineación al centro horizontal/vertical del artboard en `src/components/editor/canva-engine/canva-stage-canvas.tsx`
-- [ ] T014 [US2] Implementar controles flotantes de zoom (`+`, `-`, `Ajustar a pantalla`, porcentaje), botón alternador `Mano`, `Espacio+arrastrar` / botón central en mouse y pellizco/arrastre de dos dedos en pantalla táctil en `src/components/editor/canva-engine/canva-stage-canvas.tsx`
-- [ ] T015 [US2] Implementar editor de texto inline (`<textarea>` superpuesto sobre coordenadas transformadas del `Stage` al hacer doble clic/toque) aislando teclas de borrado mientras está activo en `src/components/editor/canva-engine/canva-stage-canvas.tsx`
-- [ ] T016 [US2] Implementar atajos de teclado globales (`Ctrl+Z`/`Cmd+Z`, `Ctrl+Y`/`Ctrl+Shift+Z`, `Ctrl+D`, `Delete`/`Backspace`, flechas `1 px`/`10 px`, `Escape` y `Space` para modo Mano) en `src/components/editor/canva-engine/canva-engine-workspace.tsx`
+- [X] T012 [US2] Integrar `Konva.Transformer` en `src/components/editor/canva-engine/canva-stage-canvas.tsx` para selección única activa (no bloqueada), configurando anclas de texto (`middle-left`/`middle-right` ajustan `width` para wrapping; esquinas escalan `fontSize` y `width` sincronizados con el store)
+- [X] T013 [US2] Implementar selección múltiple (`Shift+clic` y recuadro marquee sobre fondo vacío), movimiento en grupo y guías visuales suaves de alineación al centro horizontal/vertical del artboard en `src/components/editor/canva-engine/canva-stage-canvas.tsx`
+- [X] T014 [US2] Implementar controles flotantes de zoom (`+`, `-`, `Ajustar a pantalla`, porcentaje), botón alternador `Mano`, `Espacio+arrastrar` / botón central en mouse y pellizco/arrastre de dos dedos en pantalla táctil en `src/components/editor/canva-engine/canva-stage-canvas.tsx`
+- [X] T015 [US2] Implementar editor de texto inline (`<textarea>` superpuesto sobre coordenadas transformadas del `Stage` al hacer doble clic/toque) aislando teclas de borrado mientras está activo en `src/components/editor/canva-engine/canva-stage-canvas.tsx`
+- [X] T016 [US2] Implementar atajos de teclado globales (`Ctrl+Z`/`Cmd+Z`, `Ctrl+Y`/`Ctrl+Shift+Z`, `Ctrl+D`, `Delete`/`Backspace`, flechas `1 px`/`10 px`, `Escape` y `Space` para modo Mano) en `src/components/editor/canva-engine/canva-engine-workspace.tsx`
 
 **Checkpoint**: User Stories 1 y 2 completas e independientemente verificables.
 
@@ -83,8 +83,8 @@
 
 ### Implementation for User Story 4
 
-- [ ] T017 [US4] Implementar renderizador de exportación fuera de pantalla (`Konva.Stage` temporal de tamaño `artboard.width × artboard.height` con `pixelRatio: scale`, resolución de imágenes vía `assetService.getAssetDataUrl` y respeto de `transparentBackground`) en `src/components/editor/canva-engine/canva-export-renderer.ts`
-- [ ] T018 [US4] Registrar el `ExportTarget` (`kind: "image-generator"`) mediante `useExportRegistry` en `src/components/editor/canva-engine/canva-engine-workspace.tsx` según `contracts/canva-editor-contract.md`
+- [X] T017 [US4] Implementar renderizador de exportación fuera de pantalla (`Konva.Stage` temporal de tamaño `artboard.width × artboard.height` con `pixelRatio: scale`, resolución de imágenes vía `assetService.getAssetDataUrl` y respeto de `transparentBackground`) en `src/components/editor/canva-engine/canva-export-renderer.ts`
+- [X] T018 [US4] Registrar el `ExportTarget` (`kind: "image-generator"`) mediante `useExportRegistry` en `src/components/editor/canva-engine/canva-engine-workspace.tsx` según `contracts/canva-editor-contract.md`
 
 **Checkpoint**: Exportación universal limpia (`1x`, `2x`, `3x`) operativa para `canva`.
 
@@ -98,10 +98,10 @@
 
 ### Implementation for User Story 3
 
-- [ ] T019 [P] [US3] Crear catálogo de 3 plantillas rápidas ("Lienzo en blanco", "Infografía de Resumen (3 bloques)" y "Portada / Lámina de Exposición") en `src/lib/templates/canva-templates.ts`
-- [ ] T020 [US3] Agregar pestaña/sección de Plantillas rápidas con diálogo de confirmación si ya existen elementos en `src/components/editor/canva-engine/canva-palette.tsx`
-- [ ] T021 [US3] Ampliar `src/components/editor/canva-engine/canva-inspector.tsx` con propiedades completas por tipo: generales (`X`, `Y`, `ancho`, `alto`, rotación, opacidad `0%..100%`, capas, bloquear, duplicar, eliminar), texto (contenido, 5 familias tipográficas, tamaño, negrita, cursiva, alineación, color), formas/líneas (relleno, borde, grosor, radio de esquina), imágenes (`contain`/`cover`/`fill`, radio de bordes, marco opcional) y vista en lote para selección múltiple
-- [ ] T022 [US3] Implementar lista compacta de Capas (pestaña `Capas` en `src/components/editor/canva-engine/canva-inspector.tsx`) con selección (y `Shift+clic`), alternar visibilidad, alternar bloqueo y reordenamiento de profundidad (`Traer al frente`, `Subir`, `Bajar`, `Enviar al fondo`)
+- [X] T019 [P] [US3] Crear catálogo de 3 plantillas rápidas ("Lienzo en blanco", "Infografía de Resumen (3 bloques)" y "Portada / Lámina de Exposición") en `src/lib/templates/canva-templates.ts`
+- [X] T020 [US3] Agregar pestaña/sección de Plantillas rápidas con diálogo de confirmación si ya existen elementos en `src/components/editor/canva-engine/canva-palette.tsx`
+- [X] T021 [US3] Ampliar `src/components/editor/canva-engine/canva-inspector.tsx` con propiedades completas por tipo: generales (`X`, `Y`, `ancho`, `alto`, rotación, opacidad `0%..100%`, capas, bloquear, duplicar, eliminar), texto (contenido, 5 familias tipográficas, tamaño, negrita, cursiva, alineación, color), formas/líneas (relleno, borde, grosor, radio de esquina), imágenes (`contain`/`cover`/`fill`, radio de bordes, marco opcional) y vista en lote para selección múltiple
+- [X] T022 [US3] Implementar lista compacta de Capas (pestaña `Capas` en `src/components/editor/canva-engine/canva-inspector.tsx`) con selección (y `Shift+clic`), alternar visibilidad, alternar bloqueo y reordenamiento de profundidad (`Traer al frente`, `Subir`, `Bajar`, `Enviar al fondo`)
 
 **Checkpoint**: Todas las historias de usuario (`US1`–`US4`) están completas e integradas.
 
@@ -111,8 +111,8 @@
 
 **Purpose**: Verificación estática, build de producción y validación end-to-end.
 
-- [ ] T023 Ejecutar verificación de tipos y lint (`npx tsc --noEmit` y `npm run lint`) y corregir cualquier advertencia o error en archivos de `canva-engine`
-- [ ] T024 Ejecutar `npm run build` para confirmar compilación limpia sin errores de SSR con `konva`/`react-konva`
+- [X] T023 Ejecutar verificación de tipos y lint (`npx tsc --noEmit` y `npm run lint`) y corregir cualquier advertencia o error en archivos de `canva-engine`
+- [X] T024 Ejecutar `npm run build` para confirmar compilación limpia sin errores de SSR con `konva`/`react-konva`
 - [ ] T025 Ejecutar validación end-to-end de los escenarios de `specs/006-canva-freeform-editor/quickstart.md` (desktop y viewport móvil) incluyendo respaldo `.json` con imágenes de proyecto
 
 ---

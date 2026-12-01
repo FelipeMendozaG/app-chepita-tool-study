@@ -20,6 +20,7 @@ import { EditorTopBar } from "@/components/editor/editor-top-bar";
 import { ExportRegistryProvider } from "@/components/editor/export-context";
 import { ExportModal } from "@/components/editor/export-modal";
 import { BmcEngineWorkspace } from "@/components/editor/bmc-engine/bmc-engine-workspace";
+import { CanvaEngineWorkspace } from "@/components/editor/canva-engine/canva-engine-workspace";
 import {
   NodeDiagramWorkspace,
   type NodeEngineBridge,
@@ -193,7 +194,8 @@ export default function EditorShell({
     project.type === "ishikawa" ||
     project.type === "process";
   const isBmcProject = project.type === "bmc";
-  const hasActiveEngine = isNodeEngineProject || isBmcProject;
+  const isCanvaProject = project.type === "canva";
+  const hasActiveEngine = isNodeEngineProject || isBmcProject || isCanvaProject;
 
   const activeElementsPanel =
     elementsPanel ?? nodeBridge?.elementsPanel ?? null;
@@ -226,6 +228,16 @@ export default function EditorShell({
           key={project.id}
           projectId={project.id}
           projectTitle={titleDraft.trim() || project.title}
+          initialData={project.data}
+          onPersistData={scheduleDataSave}
+          onBridgeReady={setNodeBridge}
+        />
+      ) : null}
+
+      {isCanvaProject ? (
+        <CanvaEngineWorkspace
+          key={project.id}
+          projectId={project.id}
           initialData={project.data}
           onPersistData={scheduleDataSave}
           onBridgeReady={setNodeBridge}
