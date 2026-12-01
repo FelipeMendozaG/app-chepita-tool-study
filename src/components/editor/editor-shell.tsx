@@ -193,12 +193,13 @@ export default function EditorShell({
     elementsPanel ?? nodeBridge?.elementsPanel ?? null;
   const activeCanvasArea =
     canvasArea ??
-    nodeBridge?.canvasArea ?? (
+    nodeBridge?.canvasArea ??
+    (isNodeEngineProject ? null : (
       <SampleExportCanvas
         projectTitle={titleDraft.trim() || project.title}
         diagramType={project.type}
       />
-    );
+    ));
   const activeInspectorPanel =
     inspectorPanel ?? nodeBridge?.inspectorPanel ?? null;
 

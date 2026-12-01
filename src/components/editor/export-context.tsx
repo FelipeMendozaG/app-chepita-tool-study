@@ -4,7 +4,10 @@ import * as React from "react";
 import type { ExportTarget } from "@/lib/export/export-types";
 
 interface ExportRegistryContextValue {
-  registerExportTarget: (target: ExportTarget | null) => void;
+  registerExportTarget: (
+    target: ExportTarget | null,
+    expectedPrevious?: ExportTarget | null,
+  ) => void;
   getExportTarget: () => ExportTarget | null;
 }
 
@@ -19,7 +22,13 @@ export function ExportRegistryProvider({
   const targetRef = React.useRef<ExportTarget | null>(null);
 
   const registerExportTarget = React.useCallback(
-    (target: ExportTarget | null) => {
+    (target: ExportTarget | null, expectedPrevious?: ExportTarget | null) => {
+      if (
+        expectedPrevious !== undefined &&
+        targetRef.current !== expectedPrevious
+      ) {
+        return;
+      }
       targetRef.current = target;
     },
     [],
@@ -59,7 +68,7 @@ export function useRegisterExportTarget(target: ExportTarget | null) {
   React.useEffect(() => {
     registerExportTarget(target);
     return () => {
-      registerExportTarget(null);
+      registerExportTarget(null, target);
     };
   }, [registerExportTarget, target]);
 }

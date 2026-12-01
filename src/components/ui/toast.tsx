@@ -48,14 +48,14 @@ export function ToastContainer() {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-20 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-4"
+      className="pointer-events-none fixed bottom-20 right-4 z-[100] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-4"
     >
       {items.map((item) => (
         <div
           key={item.id}
           role="status"
           className={cn(
-            "flex items-start gap-3 rounded-xl border bg-card p-3.5 text-sm shadow-lg",
+            "pointer-events-auto flex items-start gap-3 rounded-xl border bg-card p-3.5 text-sm shadow-lg",
             item.kind === "success"
               ? "border-emerald-200 text-emerald-950"
               : "border-red-200 text-red-950",
