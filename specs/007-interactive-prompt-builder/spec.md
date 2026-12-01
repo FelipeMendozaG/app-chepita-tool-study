@@ -5,6 +5,14 @@
 **Status**: Draft  
 **Input**: User description: "Feature 7: Constructor y Guía Interactiva de Prompts bajo estándares recomendados (Req. 8)."
 
+## Clarifications
+
+### Session 2026-12-01
+
+- Q: En escritorio (`>= 1024 px`), ¿cómo debe presentarse el acceso ágil a la Biblioteca de plantillas recomendadas y prompts guardados respecto a la vista dividida de 2 columnas? → A: A — Pestañas superiores (`Constructor` | `Biblioteca`) + botón rápido en el Constructor para abrir un cajón lateral (`Drawer`) de plantillas/guardados.
+- Q: ¿Qué criterio debe usar el medidor de calidad del prompt para clasificar entre `Básico`, `Bueno` y `Óptimo`? → A: A — Por bloques clave: `Básico` (sin `Tarea` o <3 bloques), `Bueno` (`Tarea` + 2–3 bloques), `Óptimo` (`Rol`, `Contexto`, `Tarea`, `Restricciones` y `Tono` o `Formato`).
+- Q: Cuando el usuario carga un prompt desde "Mis Prompts Guardados" para editarlo y luego pulsa "Guardar como plantilla propia", ¿cómo debe manejarse el guardado? → A: A — El diálogo permite elegir entre "Actualizar prompt actual" o "Guardar como nuevo" cuando se está editando un prompt guardado.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Construir un prompt paso a paso con guía educativa y vista previa en vivo (Priority: P1)
@@ -78,12 +86,12 @@ Como estudiante que consulta o redacta prompts desde distintos dispositivos, qui
   7. `Ejemplos / Few-Shot` (opcional)
 - **FR-003**: Cada uno de los 7 bloques DEBE incluir una guía educativa colapsable o información contextual ("¿Para qué sirve?" y "Buen ejemplo vs. Mal ejemplo") y chips de sugerencias rápidas que al activarse rellenen o complementen el bloque correspondiente.
 - **FR-004**: El sistema DEBE ensamblar en tiempo real una vista previa bien estructurada del prompt final usando encabezados claros (`### Rol`, `### Contexto`, `### Tarea`, `### Restricciones`, `### Tono y Estilo`, `### Formato de Salida`, `### Ejemplos`), omitiendo automáticamente los bloques que estén vacíos.
-- **FR-005**: La vista previa DEBE incluir un medidor visual de completitud/calidad (`Básico`, `Bueno`, `Óptimo`) acompañado de recomendaciones concretas en vivo sobre qué falta para mejorar el prompt, además de un contador aproximado de palabras y caracteres.
+- **FR-005**: La vista previa DEBE incluir un medidor visual de completitud/calidad (`Básico`: sin `Tarea` o menos de 3 bloques; `Bueno`: `Tarea` + 2–3 bloques adicionales; `Óptimo`: `Rol`, `Contexto`, `Tarea`, `Restricciones` y al menos `Tono` o `Formato de Salida`) acompañado de recomendaciones concretas en vivo sobre qué falta para mejorar el prompt, además de un contador aproximado de palabras y caracteres.
 - **FR-006**: El sistema DEBE ofrecer acciones rápidas sobre el prompt generado: copiar al portapapeles en un clic (con notificación visual de confirmación), guardar como plantilla propia con título y categoría, exportar como archivo `.txt` o `.md` (Markdown) y limpiar el formulario.
 - **FR-007**: El sistema DEBE incluir una Biblioteca con dos secciones diferenciadas:
   - `Plantillas Recomendadas (Base)`: al menos 6 plantillas académicas listas para usar y adaptar ("Tutor Socrático de Estudio", "Resumidor de Papers / Lecturas", "Generador de Flashcards y Preguntas de Examen", "Corrector de Ensayos y Redacción", "Asistente de Programación y Depuración" y "Planificador de Proyecto o Tesis"), cargando una copia editable en el Constructor sin sobrescribir la plantilla original.
-  - `Mis Prompts Guardados`: lista persistida en el almacenamiento local del navegador con buscador por texto, filtro por categoría y acciones para cargar/editar, duplicar y eliminar (con confirmación previa).
-- **FR-008**: La interfaz DEBE ser responsiva y totalmente en español: en escritorio (`>= 1024 px`) debe mostrar vista dividida en 2 columnas (formulario guiado a la izquierda; vista previa, medidor y acciones fijos/sticky a la derecha) con acceso ágil a la biblioteca; en móvil y tablet (`< 1024 px`) debe organizarse mediante pestañas claras ("Constructor", "Vista Previa" y "Biblioteca").
+  - `Mis Prompts Guardados`: lista persistida en el almacenamiento local del navegador con buscador por texto, filtro por categoría y acciones para cargar/editar (permitiendo elegir en el diálogo de guardado entre "Actualizar prompt actual" o "Guardar como nuevo"), duplicar y eliminar (con confirmación previa).
+- **FR-008**: La interfaz DEBE ser responsiva y totalmente en español: en escritorio (`>= 1024 px`) debe ofrecer pestañas superiores (`Constructor` | `Biblioteca`) donde `Constructor` muestra la vista dividida en 2 columnas (formulario guiado a la izquierda; vista previa, medidor y acciones fijos/sticky a la derecha) más un botón rápido para abrir la biblioteca en un cajón lateral; en móvil y tablet (`< 1024 px`) debe organizarse mediante pestañas claras ("Constructor", "Vista Previa" y "Biblioteca").
 
 ### Key Entities *(include if feature involves data)*
 
