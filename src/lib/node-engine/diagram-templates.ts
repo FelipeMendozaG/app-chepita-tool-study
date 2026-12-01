@@ -16,7 +16,12 @@ export function getDefaultCanvasSettings(
   return {
     showGrid: true,
     snapToGrid: false,
-    defaultEdgeType: diagramType === "flowchart" ? "step" : "bezier",
+    defaultEdgeType:
+      diagramType === "flowchart" || diagramType === "process"
+        ? "step"
+        : diagramType === "ishikawa"
+          ? "straight"
+          : "bezier",
   };
 }
 
@@ -24,11 +29,15 @@ export function createNodeFromShape(
   shape: StudyNodeShape,
   position: { x: number; y: number },
   overrideLabel?: string,
+  overridePatch?: Partial<StudyNodeData>,
 ): AppFlowNode {
   const preset = SHAPE_PRESETS[shape];
+  const isSwimlane = shape === "swimlane";
+
   return {
     id: crypto.randomUUID(),
-    type: "studyNode",
+    type: isSwimlane ? "swimlaneNode" : "studyNode",
+    zIndex: isSwimlane ? -1 : 1,
     position,
     width: preset.defaultWidth,
     height: preset.defaultHeight,
@@ -45,6 +54,8 @@ export function createNodeFromShape(
       textColor: preset.textColor,
       fontSize: preset.fontSize,
       textAlign: "center",
+      ...(preset.headerColor ? { headerColor: preset.headerColor } : {}),
+      ...overridePatch,
     },
   };
 }
@@ -56,6 +67,7 @@ export function createEdgeBetweenNodes(
   targetHandle: string | null | undefined,
   defaultEdgeType: CanvasSettings["defaultEdgeType"],
   label = "",
+  overridePatch?: Partial<StudyEdgeData>,
 ): AppFlowEdge {
   const data: StudyEdgeData = {
     label,
@@ -64,6 +76,7 @@ export function createEdgeBetweenNodes(
     arrowDirection: "end",
     color: "#64748b",
     strokeWidth: 2,
+    ...overridePatch,
   };
   return {
     id: crypto.randomUUID(),
@@ -141,6 +154,7 @@ export function normalizeNodeDiagramData(
   raw: Record<string, unknown>,
   diagramType: DiagramTypeId,
 ): {
+  initialized: boolean;
   nodes: AppFlowNode[];
   edges: AppFlowEdge[];
   canvasSettings: CanvasSettings;
@@ -191,10 +205,17 @@ export function normalizeNodeDiagramData(
               ? rawData.shape
               : "secondary-concept";
           const preset = SHAPE_PRESETS[shape];
+          const isSwimlane = shape === "swimlane";
 
           return {
             id: typeof item.id === "string" ? item.id : crypto.randomUUID(),
-            type: "studyNode",
+            type: isSwimlane ? "swimlaneNode" : "studyNode",
+            zIndex:
+              typeof item.zIndex === "number"
+                ? item.zIndex
+                : isSwimlane
+                  ? -1
+                  : 1,
             position: {
               x: typeof pos.x === "number" ? pos.x : 100,
               y: typeof pos.y === "number" ? pos.y : 100,
@@ -234,6 +255,11 @@ export function normalizeNodeDiagramData(
                 rawData.textAlign === "right"
                   ? rawData.textAlign
                   : "center",
+              ...(typeof rawData.headerColor === "string"
+                ? { headerColor: rawData.headerColor }
+                : preset.headerColor
+                  ? { headerColor: preset.headerColor }
+                  : {}),
             },
           };
         })
@@ -288,7 +314,9 @@ export function normalizeNodeDiagramData(
         })
     : [];
 
-  return { nodes, edges, canvasSettings };
+  const initialized = Boolean(raw.initialized) || nodes.length > 0;
+
+  return { initialized, nodes, edges, canvasSettings };
 }
 
 export function serializeNodeDiagramData(
@@ -298,8 +326,11 @@ export function serializeNodeDiagramData(
 ): NodeDiagramData {
   return {
     version: 1,
+    initialized: true,
     nodes: nodes.map((node) => ({
       id: node.id,
+      type: node.type === "swimlaneNode" ? "swimlaneNode" : "studyNode",
+      zIndex: node.zIndex ?? (node.data.shape === "swimlane" ? -1 : 1),
       position: { x: node.position.x, y: node.position.y },
       width:
         node.measured?.width ??

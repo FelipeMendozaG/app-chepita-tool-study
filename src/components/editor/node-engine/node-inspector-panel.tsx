@@ -12,6 +12,8 @@ import type { DiagramTypeId } from "@/lib/diagram-types";
 import {
   CONCEPT_MAP_PALETTE,
   FLOWCHART_PALETTE,
+  ISHIKAWA_PALETTE,
+  PROCESS_SHAPES_FOR_INSPECTOR,
   QUICK_BORDER_PALETTE,
   QUICK_COLOR_PALETTE,
   SHAPE_PRESETS,
@@ -54,7 +56,13 @@ export function NodeInspectorPanel({
   onDeleteSelected,
 }: NodeInspectorPanelProps) {
   const shapeOptions =
-    diagramType === "flowchart" ? FLOWCHART_PALETTE : CONCEPT_MAP_PALETTE;
+    diagramType === "flowchart"
+      ? FLOWCHART_PALETTE
+      : diagramType === "ishikawa"
+        ? ISHIKAWA_PALETTE
+        : diagramType === "process"
+          ? PROCESS_SHAPES_FOR_INSPECTOR
+          : CONCEPT_MAP_PALETTE;
 
   // Múltiples nodos seleccionados
   if (selectedNodes.length > 1) {
@@ -101,12 +109,15 @@ export function NodeInspectorPanel({
   if (selectedNodes.length === 1) {
     const node = selectedNodes[0];
     const data = node.data;
+    const isSwimlane = data.shape === "swimlane";
+    const supportsHeaderColor =
+      isSwimlane || data.shape === "ishikawa-head";
 
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Propiedades del nodo
+            {isSwimlane ? "Propiedades de fase / carril" : "Propiedades del nodo"}
           </p>
           <div className="flex items-center gap-1">
             <Button
@@ -134,17 +145,17 @@ export function NodeInspectorPanel({
           </div>
         </div>
 
-        {/* Texto */}
+        {/* Texto / Título */}
         <div className="space-y-1.5">
           <label
             htmlFor="inspector-node-text"
             className="text-xs font-medium text-foreground"
           >
-            Texto / Contenido
+            {isSwimlane ? "Título de la fase" : "Texto / Contenido"}
           </label>
           <textarea
             id="inspector-node-text"
-            rows={3}
+            rows={isSwimlane ? 2 : 3}
             value={data.label}
             onChange={(event) =>
               onUpdateNodeData(node.id, { label: event.target.value })
@@ -154,35 +165,76 @@ export function NodeInspectorPanel({
         </div>
 
         {/* Forma / Tipo */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="inspector-node-shape"
-            className="text-xs font-medium text-foreground"
-          >
-            Forma / Tipo
-          </label>
-          <select
-            id="inspector-node-shape"
-            value={data.shape}
-            onChange={(event) =>
-              onUpdateNodeData(node.id, {
-                shape: event.target.value as StudyNodeShape,
-              })
-            }
-            className="h-9 w-full rounded-lg border border-input bg-card px-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-          >
-            {shapeOptions.map((shape) => (
-              <option key={shape} value={shape}>
-                {SHAPE_PRESETS[shape].label}
-              </option>
-            ))}
-          </select>
-        </div>
+        {!isSwimlane ? (
+          <div className="space-y-1.5">
+            <label
+              htmlFor="inspector-node-shape"
+              className="text-xs font-medium text-foreground"
+            >
+              Forma / Tipo
+            </label>
+            <select
+              id="inspector-node-shape"
+              value={data.shape}
+              onChange={(event) =>
+                onUpdateNodeData(node.id, {
+                  shape: event.target.value as StudyNodeShape,
+                })
+              }
+              className="h-9 w-full rounded-lg border border-input bg-card px-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              {shapeOptions.map((shape) => (
+                <option key={shape} value={shape}>
+                  {SHAPE_PRESETS[shape].label}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
 
-        {/* Color de relleno */}
+        {/* Color de cabecera (Swimlane / Cabeza Ishikawa) */}
+        {supportsHeaderColor ? (
+          <div className="space-y-1.5">
+            <span className="text-xs font-medium text-foreground">
+              Color de cabecera
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {QUICK_COLOR_PALETTE.map((hex) => (
+                <button
+                  key={hex}
+                  type="button"
+                  aria-label={`Cabecera ${hex}`}
+                  onClick={() =>
+                    onUpdateNodeData(node.id, { headerColor: hex })
+                  }
+                  className={cn(
+                    "h-6 w-6 rounded-md border cursor-pointer transition-transform hover:scale-110",
+                    (data.headerColor ?? "").toLowerCase() === hex
+                      ? "ring-2 ring-primary ring-offset-1"
+                      : "border-slate-300",
+                  )}
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+              <input
+                type="color"
+                aria-label="Color de cabecera personalizado"
+                value={data.headerColor ?? "#e2e8f0"}
+                onChange={(event) =>
+                  onUpdateNodeData(node.id, {
+                    headerColor: event.target.value,
+                  })
+                }
+                className="h-6 w-7 cursor-pointer rounded border border-border bg-card p-0.5"
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {/* Color de relleno / fondo suave */}
         <div className="space-y-1.5">
           <span className="text-xs font-medium text-foreground">
-            Color de relleno
+            {isSwimlane ? "Color de fondo suave" : "Color de relleno"}
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
             {QUICK_COLOR_PALETTE.map((hex) => (

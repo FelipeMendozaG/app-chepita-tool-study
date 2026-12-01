@@ -14,7 +14,31 @@ export type FlowchartShape =
   | "flow-connector"
   | "note";
 
-export type StudyNodeShape = ConceptMapShape | FlowchartShape;
+export type IshikawaShape =
+  | "ishikawa-head"
+  | "ishikawa-tail"
+  | "ishikawa-category"
+  | "ishikawa-cause"
+  | "ishikawa-subcause"
+  | "note";
+
+export type ProcessShape =
+  | "flow-start-end"
+  | "flow-process"
+  | "subprocess"
+  | "flow-decision"
+  | "document"
+  | "database"
+  | "delay"
+  | "manual-op"
+  | "swimlane"
+  | "note";
+
+export type StudyNodeShape =
+  | ConceptMapShape
+  | FlowchartShape
+  | IshikawaShape
+  | ProcessShape;
 
 export type StudyTextAlign = "left" | "center" | "right";
 export type StudyEdgeType = "bezier" | "step" | "straight";
@@ -30,6 +54,7 @@ export interface StudyNodeData extends Record<string, unknown> {
   textColor: string;
   fontSize: number;
   textAlign: StudyTextAlign;
+  headerColor?: string;
 }
 
 export interface StudyEdgeData extends Record<string, unknown> {
@@ -41,7 +66,7 @@ export interface StudyEdgeData extends Record<string, unknown> {
   strokeWidth: number;
 }
 
-export type AppFlowNode = Node<StudyNodeData, "studyNode">;
+export type AppFlowNode = Node<StudyNodeData, "studyNode" | "swimlaneNode">;
 export type AppFlowEdge = Edge<StudyEdgeData, "studyEdge">;
 
 export interface CanvasSettings {
@@ -52,6 +77,8 @@ export interface CanvasSettings {
 
 export interface SerializedStudyNode {
   id: string;
+  type?: "studyNode" | "swimlaneNode";
+  zIndex?: number;
   position: { x: number; y: number };
   width: number;
   height: number;
@@ -69,6 +96,7 @@ export interface SerializedStudyEdge {
 
 export interface NodeDiagramData extends Record<string, unknown> {
   version: 1;
+  initialized?: boolean;
   nodes: SerializedStudyNode[];
   edges: SerializedStudyEdge[];
   canvasSettings: CanvasSettings;
@@ -85,6 +113,7 @@ export interface ShapePreset {
   borderColor: string;
   textColor: string;
   fontSize: number;
+  headerColor?: string;
 }
 
 export const SHAPE_PRESETS: Record<StudyNodeShape, ShapePreset> = {
@@ -150,9 +179,9 @@ export const SHAPE_PRESETS: Record<StudyNodeShape, ShapePreset> = {
   },
   "flow-process": {
     shape: "flow-process",
-    label: "Proceso",
+    label: "Proceso / Actividad",
     description: "Acción u operación estándar",
-    defaultText: "Proceso",
+    defaultText: "Actividad",
     defaultWidth: 180,
     defaultHeight: 64,
     backgroundColor: "#eff6ff",
@@ -162,7 +191,7 @@ export const SHAPE_PRESETS: Record<StudyNodeShape, ShapePreset> = {
   },
   "flow-decision": {
     shape: "flow-decision",
-    label: "Decisión",
+    label: "Decisión / Compuerta",
     description: "Bifurcación condicional (rombo)",
     defaultText: "¿Condición?",
     defaultWidth: 176,
@@ -196,6 +225,140 @@ export const SHAPE_PRESETS: Record<StudyNodeShape, ShapePreset> = {
     textColor: "#0f172a",
     fontSize: 14,
   },
+  "ishikawa-head": {
+    shape: "ishikawa-head",
+    label: "Cabeza de Problema (Efecto)",
+    description: "Efecto o problema principal",
+    defaultText: "Problema / Efecto",
+    defaultWidth: 210,
+    defaultHeight: 110,
+    backgroundColor: "#fee2e2",
+    borderColor: "#dc2626",
+    textColor: "#7f1d1d",
+    fontSize: 15,
+    headerColor: "#fecaca",
+  },
+  "ishikawa-tail": {
+    shape: "ishikawa-tail",
+    label: "Ancla de Espina Central",
+    description: "Punto movible de la espina",
+    defaultText: "",
+    defaultWidth: 24,
+    defaultHeight: 24,
+    backgroundColor: "#334155",
+    borderColor: "#1e293b",
+    textColor: "#ffffff",
+    fontSize: 11,
+  },
+  "ishikawa-category": {
+    shape: "ishikawa-category",
+    label: "Categoría / Espina Principal",
+    description: "Rama principal (ej. Método, Personas)",
+    defaultText: "Categoría",
+    defaultWidth: 168,
+    defaultHeight: 54,
+    backgroundColor: "#eff6ff",
+    borderColor: "#2563eb",
+    textColor: "#1e3a8a",
+    fontSize: 14,
+  },
+  "ishikawa-cause": {
+    shape: "ishikawa-cause",
+    label: "Causa Primaria",
+    description: "Causa directa de la categoría",
+    defaultText: "Causa primaria",
+    defaultWidth: 152,
+    defaultHeight: 44,
+    backgroundColor: "#ffffff",
+    borderColor: "#64748b",
+    textColor: "#0f172a",
+    fontSize: 13,
+  },
+  "ishikawa-subcause": {
+    shape: "ishikawa-subcause",
+    label: "Subcausa",
+    description: "Detalle o causa secundaria",
+    defaultText: "Subcausa",
+    defaultWidth: 136,
+    defaultHeight: 38,
+    backgroundColor: "#f8fafc",
+    borderColor: "#94a3b8",
+    textColor: "#334155",
+    fontSize: 12,
+  },
+  subprocess: {
+    shape: "subprocess",
+    label: "Subproceso",
+    description: "Proceso compuesto (doble borde)",
+    defaultText: "Subproceso",
+    defaultWidth: 184,
+    defaultHeight: 66,
+    backgroundColor: "#eef2ff",
+    borderColor: "#4f46e5",
+    textColor: "#312e81",
+    fontSize: 14,
+  },
+  document: {
+    shape: "document",
+    label: "Documento / Entregable",
+    description: "Registro o archivo con base ondulada",
+    defaultText: "Documento",
+    defaultWidth: 176,
+    defaultHeight: 74,
+    backgroundColor: "#ecfeff",
+    borderColor: "#0891b2",
+    textColor: "#164e63",
+    fontSize: 13,
+  },
+  database: {
+    shape: "database",
+    label: "Base de Datos / Almacenamiento",
+    description: "Repositorio o sistema de datos",
+    defaultText: "Base de Datos",
+    defaultWidth: 156,
+    defaultHeight: 84,
+    backgroundColor: "#f5f3ff",
+    borderColor: "#7c3aed",
+    textColor: "#4c1d95",
+    fontSize: 13,
+  },
+  delay: {
+    shape: "delay",
+    label: "Espera / Demora",
+    description: "Tiempo de espera en forma D",
+    defaultText: "Espera",
+    defaultWidth: 164,
+    defaultHeight: 64,
+    backgroundColor: "#fff7ed",
+    borderColor: "#ea580c",
+    textColor: "#7c2d12",
+    fontSize: 13,
+  },
+  "manual-op": {
+    shape: "manual-op",
+    label: "Operación Manual",
+    description: "Tarea manual (trapecio invertido)",
+    defaultText: "Operación Manual",
+    defaultWidth: 178,
+    defaultHeight: 66,
+    backgroundColor: "#fdf4ff",
+    borderColor: "#c026d3",
+    textColor: "#701a75",
+    fontSize: 13,
+  },
+  swimlane: {
+    shape: "swimlane",
+    label: "Contenedor de Fase / Carril",
+    description: "Carril de fondo para agrupar etapas",
+    defaultText: "Fase / Responsable",
+    defaultWidth: 300,
+    defaultHeight: 420,
+    backgroundColor: "#f8fafc",
+    borderColor: "#94a3b8",
+    textColor: "#0f172a",
+    fontSize: 14,
+    headerColor: "#e2e8f0",
+  },
 };
 
 export const CONCEPT_MAP_PALETTE: StudyNodeShape[] = [
@@ -211,6 +374,116 @@ export const FLOWCHART_PALETTE: StudyNodeShape[] = [
   "flow-decision",
   "flow-io",
   "flow-connector",
+  "note",
+];
+
+export const ISHIKAWA_PALETTE: StudyNodeShape[] = [
+  "ishikawa-head",
+  "ishikawa-category",
+  "ishikawa-cause",
+  "ishikawa-subcause",
+  "ishikawa-tail",
+  "note",
+];
+
+export interface ProcessPaletteEntry {
+  key: string;
+  shape: StudyNodeShape;
+  label: string;
+  description: string;
+  overrideLabel?: string;
+  overrideColors?: {
+    backgroundColor: string;
+    borderColor: string;
+    textColor: string;
+  };
+}
+
+export const PROCESS_PALETTE_ENTRIES: ProcessPaletteEntry[] = [
+  {
+    key: "process-start",
+    shape: "flow-start-end",
+    label: "Evento Inicio",
+    description: "Punto de arranque del proceso",
+    overrideLabel: "Inicio",
+    overrideColors: {
+      backgroundColor: "#dcfce7",
+      borderColor: "#16a34a",
+      textColor: "#14532d",
+    },
+  },
+  {
+    key: "process-end",
+    shape: "flow-start-end",
+    label: "Evento Fin",
+    description: "Cierre o resultado del proceso",
+    overrideLabel: "Fin",
+    overrideColors: {
+      backgroundColor: "#fee2e2",
+      borderColor: "#dc2626",
+      textColor: "#7f1d1d",
+    },
+  },
+  {
+    key: "process-task",
+    shape: "flow-process",
+    label: "Actividad / Tarea",
+    description: "Paso operativo del flujo",
+  },
+  {
+    key: "subprocess",
+    shape: "subprocess",
+    label: "Subproceso",
+    description: "Proceso compuesto (doble borde)",
+  },
+  {
+    key: "flow-decision",
+    shape: "flow-decision",
+    label: "Decisión / Compuerta",
+    description: "Evaluación de condición",
+  },
+  {
+    key: "document",
+    shape: "document",
+    label: "Documento / Entregable",
+    description: "Evidencia o archivo generado",
+  },
+  {
+    key: "database",
+    shape: "database",
+    label: "Base de Datos",
+    description: "Almacenamiento de información",
+  },
+  {
+    key: "delay",
+    shape: "delay",
+    label: "Espera / Demora",
+    description: "Pausa o tiempo de cola",
+  },
+  {
+    key: "manual-op",
+    shape: "manual-op",
+    label: "Operación Manual",
+    description: "Actividad realizada manualmente",
+  },
+  {
+    key: "swimlane",
+    shape: "swimlane",
+    label: "Contenedor de Fase / Carril",
+    description: "Agrupa etapas o responsables",
+  },
+];
+
+export const PROCESS_SHAPES_FOR_INSPECTOR: StudyNodeShape[] = [
+  "flow-start-end",
+  "flow-process",
+  "subprocess",
+  "flow-decision",
+  "document",
+  "database",
+  "delay",
+  "manual-op",
+  "swimlane",
   "note",
 ];
 

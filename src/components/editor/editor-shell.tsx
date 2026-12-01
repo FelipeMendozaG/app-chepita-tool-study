@@ -187,7 +187,10 @@ export default function EditorShell({
 
   const meta = DIAGRAM_TYPES[project.type];
   const isNodeEngineProject =
-    project.type === "concept-map" || project.type === "flowchart";
+    project.type === "concept-map" ||
+    project.type === "flowchart" ||
+    project.type === "ishikawa" ||
+    project.type === "process";
 
   const activeElementsPanel =
     elementsPanel ?? nodeBridge?.elementsPanel ?? null;

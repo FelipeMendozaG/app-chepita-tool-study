@@ -18,16 +18,29 @@ export const StudyNodeEditContext = React.createContext<{
   onResizeEnd: () => {},
 });
 
+const SVG_SHAPES = new Set<StudyNodeShape>([
+  "flow-decision",
+  "flow-io",
+  "ishikawa-head",
+  "subprocess",
+  "document",
+  "database",
+  "delay",
+  "manual-op",
+]);
+
 function ShapeBackdrop({
   shape,
   backgroundColor,
   borderColor,
   borderWidth,
+  headerColor,
 }: {
   shape: StudyNodeShape;
   backgroundColor: string;
   borderColor: string;
   borderWidth: number;
+  headerColor?: string;
 }) {
   if (shape === "flow-decision") {
     return (
@@ -65,6 +78,150 @@ function ShapeBackdrop({
     );
   }
 
+  if (shape === "ishikawa-head") {
+    const fill = headerColor || backgroundColor;
+    return (
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      >
+        <polygon
+          points="2,6 76,6 98,50 76,94 2,94 12,50"
+          fill={fill}
+          stroke={borderColor}
+          strokeWidth={borderWidth}
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    );
+  }
+
+  if (shape === "subprocess") {
+    return (
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      >
+        <rect
+          x="2"
+          y="2"
+          width="96"
+          height="96"
+          rx="6"
+          fill={backgroundColor}
+          stroke={borderColor}
+          strokeWidth={borderWidth}
+          vectorEffect="non-scaling-stroke"
+        />
+        <line
+          x1="12"
+          y1="2"
+          x2="12"
+          y2="98"
+          stroke={borderColor}
+          strokeWidth={borderWidth}
+          vectorEffect="non-scaling-stroke"
+        />
+        <line
+          x1="88"
+          y1="2"
+          x2="88"
+          y2="98"
+          stroke={borderColor}
+          strokeWidth={borderWidth}
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    );
+  }
+
+  if (shape === "document") {
+    return (
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      >
+        <path
+          d="M 2,2 L 98,2 L 98,84 Q 74,70 50,84 T 2,84 Z"
+          fill={backgroundColor}
+          stroke={borderColor}
+          strokeWidth={borderWidth}
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    );
+  }
+
+  if (shape === "database") {
+    return (
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      >
+        <path
+          d="M 2,16 L 2,84 A 48,14 0 0,0 98,84 L 98,16 Z"
+          fill={backgroundColor}
+          stroke={borderColor}
+          strokeWidth={borderWidth}
+          vectorEffect="non-scaling-stroke"
+        />
+        <ellipse
+          cx="50"
+          cy="16"
+          rx="48"
+          ry="14"
+          fill={backgroundColor}
+          stroke={borderColor}
+          strokeWidth={borderWidth}
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    );
+  }
+
+  if (shape === "delay") {
+    return (
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      >
+        <path
+          d="M 2,2 L 62,2 A 36,48 0 0,1 62,98 L 2,98 Z"
+          fill={backgroundColor}
+          stroke={borderColor}
+          strokeWidth={borderWidth}
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    );
+  }
+
+  if (shape === "manual-op") {
+    return (
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      >
+        <polygon
+          points="2,2 98,2 84,98 16,98"
+          fill={backgroundColor}
+          stroke={borderColor}
+          strokeWidth={borderWidth}
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    );
+  }
+
   return null;
 }
 
@@ -94,17 +251,18 @@ export function StudyNode({ id, data, selected }: NodeProps<AppFlowNode>) {
     }
   }
 
-  const isSvgShape =
-    data.shape === "flow-decision" || data.shape === "flow-io";
+  const isTail = data.shape === "ishikawa-tail";
+  const isSvgShape = SVG_SHAPES.has(data.shape);
 
   const radiusClass =
-    data.shape === "subconcept" || data.shape === "flow-start-end"
+    data.shape === "subconcept" ||
+    data.shape === "flow-start-end" ||
+    data.shape === "flow-connector" ||
+    isTail
       ? "rounded-full"
-      : data.shape === "flow-connector"
-        ? "rounded-full"
-        : data.shape === "note"
-          ? "rounded-md"
-          : "rounded-xl";
+      : data.shape === "note" || data.shape === "ishikawa-subcause"
+        ? "rounded-md"
+        : "rounded-xl";
 
   const alignClass =
     data.textAlign === "left"
@@ -113,35 +271,50 @@ export function StudyNode({ id, data, selected }: NodeProps<AppFlowNode>) {
         ? "text-right justify-end"
         : "text-center justify-center";
 
-  const handleClass =
-    "!h-2.5 !w-2.5 !border-2 !border-white !bg-primary transition-transform hover:scale-125";
+  const handleClass = isTail
+    ? "!h-2 !w-2 !border !border-white !bg-slate-600"
+    : "!h-2.5 !w-2.5 !border-2 !border-white !bg-primary transition-transform hover:scale-125";
 
   return (
     <div
-      onDoubleClick={startEditing}
+      onDoubleClick={isTail ? undefined : startEditing}
       className={cn(
-        "relative flex h-full w-full items-center p-3 transition-shadow",
+        "relative flex h-full w-full items-center transition-shadow",
+        isTail ? "p-0" : "p-3",
         !isSvgShape && radiusClass,
         alignClass,
         selected && "ring-2 ring-primary ring-offset-2",
-        data.shape === "main-concept" && "shadow-sm font-bold",
+        (data.shape === "main-concept" ||
+          data.shape === "ishikawa-head" ||
+          data.shape === "ishikawa-category") &&
+          "shadow-sm font-bold",
         data.shape === "note" && "shadow-xs",
       )}
       style={
         isSvgShape
           ? undefined
-          : {
-              backgroundColor: data.backgroundColor,
-              borderColor: data.borderColor,
-              borderWidth: `${data.borderWidth}px`,
-              borderStyle: data.shape === "note" ? "dashed" : "solid",
-            }
+          : data.shape === "ishikawa-cause"
+            ? {
+                backgroundColor: data.backgroundColor,
+                borderColor: data.borderColor,
+                borderBottomWidth: `${Math.max(2, data.borderWidth)}px`,
+                borderTopWidth: "1px",
+                borderLeftWidth: "1px",
+                borderRightWidth: "1px",
+                borderStyle: "solid",
+              }
+            : {
+                backgroundColor: data.backgroundColor,
+                borderColor: data.borderColor,
+                borderWidth: `${data.borderWidth}px`,
+                borderStyle: data.shape === "note" ? "dashed" : "solid",
+              }
       }
     >
       <NodeResizer
-        isVisible={Boolean(selected)}
+        isVisible={Boolean(selected) && !isTail}
         minWidth={data.shape === "flow-connector" ? 48 : 96}
-        minHeight={data.shape === "flow-connector" ? 48 : 44}
+        minHeight={data.shape === "flow-connector" ? 48 : 38}
         lineClassName="!border-primary"
         handleClassName="!h-2.5 !w-2.5 !rounded-sm !border-primary !bg-white"
         onResizeEnd={() => onResizeEnd()}
@@ -202,51 +375,59 @@ export function StudyNode({ id, data, selected }: NodeProps<AppFlowNode>) {
           backgroundColor={data.backgroundColor}
           borderColor={data.borderColor}
           borderWidth={data.borderWidth}
+          headerColor={data.headerColor}
         />
       ) : null}
 
-      <div
-        className={cn(
-          "relative z-10 w-full break-words leading-snug",
-          data.shape === "flow-decision" && "px-5",
-          data.shape === "flow-io" && "px-3",
-        )}
-        style={{
-          color: data.textColor,
-          fontSize: `${data.fontSize}px`,
-          textAlign: data.textAlign,
-        }}
-      >
-        {isEditing ? (
-          <textarea
-            ref={textareaRef}
-            value={draft}
-            rows={2}
-            onChange={(event) => setDraft(event.target.value)}
-            onBlur={commitEdit}
-            onKeyDown={(event) => {
-              event.stopPropagation();
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                commitEdit();
-              } else if (event.key === "Escape") {
-                setDraft(data.label);
-                setIsEditing(false);
-              }
-            }}
-            className="nodrag nowheel w-full resize-none rounded bg-white/85 px-1.5 py-0.5 text-center outline-none ring-1 ring-primary"
-            style={{
-              color: data.textColor,
-              fontSize: `${data.fontSize}px`,
-              textAlign: data.textAlign,
-            }}
-          />
-        ) : (
-          <span className="whitespace-pre-wrap select-none">
-            {data.label || "Doble clic para editar"}
-          </span>
-        )}
-      </div>
+      {!isTail ? (
+        <div
+          className={cn(
+            "relative z-10 w-full break-words leading-snug",
+            data.shape === "flow-decision" && "px-5",
+            data.shape === "flow-io" && "px-3",
+            data.shape === "subprocess" && "px-3",
+            data.shape === "ishikawa-head" && "pl-3 pr-6",
+            data.shape === "database" && "pt-3",
+            data.shape === "document" && "pb-2",
+            data.shape === "manual-op" && "px-3",
+          )}
+          style={{
+            color: data.textColor,
+            fontSize: `${data.fontSize}px`,
+            textAlign: data.textAlign,
+          }}
+        >
+          {isEditing ? (
+            <textarea
+              ref={textareaRef}
+              value={draft}
+              rows={2}
+              onChange={(event) => setDraft(event.target.value)}
+              onBlur={commitEdit}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  commitEdit();
+                } else if (event.key === "Escape") {
+                  setDraft(data.label);
+                  setIsEditing(false);
+                }
+              }}
+              className="nodrag nowheel w-full resize-none rounded bg-white/85 px-1.5 py-0.5 text-center outline-none ring-1 ring-primary"
+              style={{
+                color: data.textColor,
+                fontSize: `${data.fontSize}px`,
+                textAlign: data.textAlign,
+              }}
+            />
+          ) : (
+            <span className="whitespace-pre-wrap select-none">
+              {data.label || "Doble clic para editar"}
+            </span>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

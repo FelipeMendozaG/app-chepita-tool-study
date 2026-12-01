@@ -29,6 +29,12 @@ import {
   normalizeNodeDiagramData,
   serializeNodeDiagramData,
 } from "@/lib/node-engine/diagram-templates";
+import {
+  createIshikawa4PTemplate,
+  createIshikawa6MTemplate,
+  createNextIshikawaCategory,
+} from "@/lib/node-engine/ishikawa-templates";
+import { createBasicProcessTemplate } from "@/lib/node-engine/process-templates";
 import type {
   AppFlowEdge,
   AppFlowNode,
@@ -38,9 +44,22 @@ import type {
   StudyNodeShape,
 } from "@/lib/node-engine/node-types";
 import { useDiagramHistory } from "@/hooks/use-diagram-history";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useRegisterExportTarget } from "@/components/editor/export-context";
 import { NodeInspectorPanel } from "@/components/editor/node-engine/node-inspector-panel";
-import { NodePalettePanel } from "@/components/editor/node-engine/node-palette-panel";
+import {
+  NodePalettePanel,
+  type PaletteInsertPayload,
+} from "@/components/editor/node-engine/node-palette-panel";
 import {
   StudyEdge,
   StudyEdgeEditContext,
@@ -49,9 +68,11 @@ import {
   StudyNode,
   StudyNodeEditContext,
 } from "@/components/editor/node-engine/study-node";
+import { SwimlaneNode } from "@/components/editor/node-engine/swimlane-node";
 
 const nodeTypes: NodeTypes = {
   studyNode: StudyNode,
+  swimlaneNode: SwimlaneNode,
 };
 
 const edgeTypes: EdgeTypes = {
@@ -86,29 +107,52 @@ interface NodeDiagramInnerProps {
   onBridgeReady: (bridge: NodeEngineBridge) => void;
 }
 
+type PendingTemplateKind = "ishikawa-6m" | "ishikawa-4p" | "process-base";
+
 function NodeDiagramInner({
   diagramType,
   initialData,
   onPersistData,
   onBridgeReady,
 }: NodeDiagramInnerProps) {
-  const normalized = React.useMemo(
-    () => normalizeNodeDiagramData(initialData, diagramType),
+  const initialSetup = React.useMemo(() => {
+    const normalized = normalizeNodeDiagramData(initialData, diagramType);
+    if (
+      diagramType === "ishikawa" &&
+      !normalized.initialized &&
+      normalized.nodes.length === 0
+    ) {
+      const auto6M = createIshikawa6MTemplate();
+      return {
+        nodes: auto6M.nodes,
+        edges: auto6M.edges,
+        canvasSettings: normalized.canvasSettings,
+        wasAutoInitialized: true,
+      };
+    }
+    return {
+      nodes: normalized.nodes,
+      edges: normalized.edges,
+      canvasSettings: normalized.canvasSettings,
+      wasAutoInitialized: false,
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+  }, []);
 
   const [nodes, setNodes, onNodesChange] = useNodesState<AppFlowNode>(
-    normalized.nodes,
+    initialSetup.nodes,
   );
   const [edges, setEdges, onEdgesChange] = useEdgesState<AppFlowEdge>(
-    normalized.edges,
+    initialSetup.edges,
   );
   const [canvasSettings, setCanvasSettings] = React.useState<CanvasSettings>(
-    normalized.canvasSettings,
+    initialSetup.canvasSettings,
   );
 
-  const { screenToFlowPosition } = useReactFlow();
+  const [pendingTemplate, setPendingTemplate] =
+    React.useState<PendingTemplateKind | null>(null);
+
+  const { screenToFlowPosition, fitView } = useReactFlow();
   const wrapperRef = React.useRef<HTMLDivElement | null>(null);
 
   const nodesRef = React.useRef(nodes);
@@ -128,8 +172,8 @@ function NodeDiagramInner({
   }, [canvasSettings]);
 
   const { canUndo, canRedo, pushSnapshot, undo, redo } = useDiagramHistory({
-    nodes: normalized.nodes,
-    edges: normalized.edges,
+    nodes: initialSetup.nodes,
+    edges: initialSetup.edges,
   });
 
   const persistCurrent = React.useCallback(
@@ -144,6 +188,21 @@ function NodeDiagramInner({
     },
     [onPersistData],
   );
+
+  // Persistir autoinicialización 6M y ajustar vista en Ishikawa nuevo
+  React.useEffect(() => {
+    if (initialSetup.wasAutoInitialized) {
+      persistCurrent(
+        initialSetup.nodes,
+        initialSetup.edges,
+        initialSetup.canvasSettings,
+      );
+      const timer = setTimeout(() => {
+        void fitView({ padding: 0.15, duration: 250 });
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+  }, [initialSetup, persistCurrent, fitView]);
 
   const applyAndRecord = React.useCallback(
     (nextNodes: AppFlowNode[], nextEdges: AppFlowEdge[]) => {
@@ -181,12 +240,17 @@ function NodeDiagramInner({
   }, [screenToFlowPosition]);
 
   const handleInsertShape = React.useCallback(
-    (shape: StudyNodeShape) => {
+    (payload: PaletteInsertPayload) => {
       const center = getVisibleCenter();
-      const newNode = createNodeFromShape(shape, {
-        x: Math.round(center.x - 90),
-        y: Math.round(center.y - 32),
-      });
+      const newNode = createNodeFromShape(
+        payload.shape,
+        {
+          x: Math.round(center.x - 90),
+          y: Math.round(center.y - 32),
+        },
+        payload.overrideLabel,
+        payload.overridePatch,
+      );
       const nextNodes = [...nodesRef.current, newNode];
       applyAndRecord(nextNodes, edgesRef.current);
     },
@@ -203,6 +267,41 @@ function NodeDiagramInner({
     const nextEdges = [...edgesRef.current, ...template.edges];
     applyAndRecord(nextNodes, nextEdges);
   }, [getVisibleCenter, applyAndRecord]);
+
+  const applyTemplateNow = React.useCallback(
+    (kind: PendingTemplateKind) => {
+      const generated =
+        kind === "ishikawa-6m"
+          ? createIshikawa6MTemplate()
+          : kind === "ishikawa-4p"
+            ? createIshikawa4PTemplate()
+            : createBasicProcessTemplate();
+      applyAndRecord(generated.nodes, generated.edges);
+      setTimeout(() => {
+        void fitView({ padding: 0.15, duration: 250 });
+      }, 60);
+    },
+    [applyAndRecord, fitView],
+  );
+
+  const requestTemplate = React.useCallback(
+    (kind: PendingTemplateKind) => {
+      if (nodesRef.current.length > 0) {
+        setPendingTemplate(kind);
+      } else {
+        applyTemplateNow(kind);
+      }
+    },
+    [applyTemplateNow],
+  );
+
+  const handleAddIshikawaCategory = React.useCallback(() => {
+    const updated = createNextIshikawaCategory(
+      nodesRef.current,
+      edgesRef.current,
+    );
+    applyAndRecord(updated.nodes, updated.edges);
+  }, [applyAndRecord]);
 
   const handleDuplicateSelected = React.useCallback(() => {
     const selected = nodesRef.current.filter((n) => n.selected);
@@ -314,19 +413,31 @@ function NodeDiagramInner({
   const onDrop = React.useCallback(
     (event: React.DragEvent) => {
       event.preventDefault();
-      const shape = event.dataTransfer.getData(
+      const rawPayload = event.dataTransfer.getData(
         "application/x-chepita-shape",
-      ) as StudyNodeShape;
-      if (!shape) return;
+      );
+      if (!rawPayload) return;
+
+      let parsed: PaletteInsertPayload;
+      try {
+        parsed = JSON.parse(rawPayload) as PaletteInsertPayload;
+      } catch {
+        parsed = { shape: rawPayload as StudyNodeShape };
+      }
 
       const position = screenToFlowPosition({
         x: event.clientX,
         y: event.clientY,
       });
-      const newNode = createNodeFromShape(shape, {
-        x: Math.round(position.x - 80),
-        y: Math.round(position.y - 30),
-      });
+      const newNode = createNodeFromShape(
+        parsed.shape,
+        {
+          x: Math.round(position.x - 80),
+          y: Math.round(position.y - 30),
+        },
+        parsed.overrideLabel,
+        parsed.overridePatch,
+      );
       applyAndRecord([...nodesRef.current, newNode], edgesRef.current);
     },
     [screenToFlowPosition, applyAndRecord],
@@ -509,9 +620,33 @@ function NodeDiagramInner({
         onInsertTopicTemplate={
           diagramType === "concept-map" ? handleInsertTopicTemplate : undefined
         }
+        onInsertIshikawa6M={
+          diagramType === "ishikawa"
+            ? () => requestTemplate("ishikawa-6m")
+            : undefined
+        }
+        onInsertIshikawa4P={
+          diagramType === "ishikawa"
+            ? () => requestTemplate("ishikawa-4p")
+            : undefined
+        }
+        onAddIshikawaCategory={
+          diagramType === "ishikawa" ? handleAddIshikawaCategory : undefined
+        }
+        onInsertProcessBase={
+          diagramType === "process"
+            ? () => requestTemplate("process-base")
+            : undefined
+        }
       />
     ),
-    [diagramType, handleInsertShape, handleInsertTopicTemplate],
+    [
+      diagramType,
+      handleInsertShape,
+      handleInsertTopicTemplate,
+      requestTemplate,
+      handleAddIshikawaCategory,
+    ],
   );
 
   const inspectorPanel = React.useMemo(
@@ -633,7 +768,37 @@ function NodeDiagramInner({
     handleRedo,
   ]);
 
-  return null;
+  return (
+    <AlertDialog
+      open={Boolean(pendingTemplate)}
+      onOpenChange={(open) => {
+        if (!open) setPendingTemplate(null);
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>¿Reemplazar diagrama actual?</AlertDialogTitle>
+          <AlertDialogDescription>
+            El lienzo ya contiene elementos. Si aplicas esta plantilla rápida,
+            se reemplazará el diagrama actual (puedes revertirlo con Deshacer).
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              if (pendingTemplate) {
+                applyTemplateNow(pendingTemplate);
+                setPendingTemplate(null);
+              }
+            }}
+          >
+            Sí, aplicar plantilla
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 }
 
 export function NodeDiagramWorkspace(props: NodeDiagramInnerProps) {
